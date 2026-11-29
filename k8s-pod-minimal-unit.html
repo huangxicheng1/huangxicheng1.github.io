@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>K8s Pod · 最小部署单元</title>
+<meta name="description" content="用一页讲清 Kubernetes 里最基础、也最容易误解的那个概念：Pod。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="K8s Pod · 最小部署单元">
+<meta property="og:description" content="Pod 不是容器，是一台共享网络和存储的“小房子”，里面住着一至多个容器。">
+<style>
+  /* ============================================================
+     ① 令牌表 —— 只许用这些变量，不要新增颜色
+     ============================================================ */
+  :root{
+    /* 结构色：亮色 = 暖纸 */
+    --page-bg:radial-gradient(1200px 700px at 50% -12%,#fffdf6 0%,#f4f0e6 52%,#ece6d9 100%);
+    --panel:#fffefb;--panel2:#efe9dd;--line:#ddd4c4;
+    --txt:#1b1f24;--p:#3d4249;--muted:#7c7468;
+    /* 语义色 */
+    --accent:#1f5fa8;   /* 蓝：机制、名词 */
+    --accent2:#16724b;  /* 绿：正确做法、正常路径 */
+    --warm:#b45309;     /* 橙：代价、权衡 */
+    --pink:#7a3ea8;     /* 紫：关键洞察 */
+    --red:#b3261e;      /* 红：坑、错误 */
+    --yellow:#8a6100;   /* 黄褐：数字、标识 */
+    --cyan:#0e6f78;     /* 青：补充说明 */
+    /* 组件专用 */
+    --diag:#fffdf8;--rule-bg:#fbf8f1;
+    --code-bg:#f1ece1;--code-line:#e6dfd1;--code-fg:#6b2f96;
+    --node-bg:#fffefb;--node-line:#d9d0c0;
+    --flink:#c6bdac;--kids-line:#d8cfbe;--lane-line:#e8e1d3;--vmark:#c9c0af;
+    --model:#6b7280;--lbar-fg:#fff;
+    /* 半透明 tint */
+    --core-bg:linear-gradient(135deg,rgba(122,62,168,.08),rgba(31,95,168,.05));
+    --core-line:rgba(122,62,168,.55);
+    --quote-bg:rgba(22,114,75,.06);
+    --note-bg:rgba(31,95,168,.06);
+    --quiz-bg:rgba(122,62,168,.05);
+    --diag-shadow:0 2px 12px rgba(90,74,44,.06);
+    --stag-g-line:rgba(22,114,75,.35);--stag-g-bg:rgba(22,114,75,.06);
+    --stag-o-line:rgba(180,83,9,.35);--stag-o-bg:rgba(180,83,9,.06);
+    --chip-hot-line:rgba(180,83,9,.45);
+    --node-main-line:rgba(22,114,75,.5);--node-main-bg:rgba(22,114,75,.05);
+    --node-bad-line:rgba(179,38,30,.45);--node-bad-bg:rgba(179,38,30,.05);
+    --cbox-bad-line:rgba(179,38,30,.4);--cbox-good-line:rgba(22,114,75,.4);
+    --mono:ui-monospace,SFMono-Regular,"Cascadia Code",Consolas,monospace;
+  }
+  /* 深色 = 冷墨；每个变量都要有对应值，漏一个就会出现深底黑字 */
+  html[data-theme="dark"]{
+    --page-bg:radial-gradient(1200px 700px at 50% -12%,#1d232c 0%,#161a21 52%,#101419 100%);
+    --panel:#1a1f27;--panel2:#232932;--line:#313845;
+    --txt:#e9e7e2;--p:#c3c9d2;--muted:#8f98a5;
+    --accent:#7ab0f5;--accent2:#5ecf9e;--warm:#eda267;--pink:#c391f7;
+    --red:#f0796f;--yellow:#d9ad3f;--cyan:#5fcbd6;
+    --diag:#171c23;--rule-bg:#1c222a;
+    --code-bg:#232a33;--code-line:#39414d;--code-fg:#d0aef5;
+    --node-bg:#1d232b;--node-line:#39414d;
+    --flink:#4b5461;--kids-line:#39414d;--lane-line:#2b323c;--vmark:#414a57;
+    --model:#7a8494;--lbar-fg:#10151b;
+    --core-bg:linear-gradient(135deg,rgba(195,145,247,.11),rgba(122,176,245,.07));
+    --core-line:rgba(195,145,247,.5);
+    --quote-bg:rgba(94,207,158,.09);
+    --note-bg:rgba(122,176,245,.09);
+    --quiz-bg:rgba(195,145,247,.08);
+    --diag-shadow:0 2px 14px rgba(0,0,0,.38);
+    --stag-g-line:rgba(94,207,158,.4);--stag-g-bg:rgba(94,207,158,.1);
+    --stag-o-line:rgba(237,162,103,.4);--stag-o-bg:rgba(237,162,103,.1);
+    --chip-hot-line:rgba(237,162,103,.5);
+    --node-main-line:rgba(94,207,158,.45);--node-main-bg:rgba(94,207,158,.08);
+    --node-bad-line:rgba(240,121,111,.45);--node-bad-bg:rgba(240,121,111,.08);
+    --cbox-bad-line:rgba(240,121,111,.45);--cbox-good-line:rgba(94,207,158,.45);
+  }
+
+  /* ============================================================
+     ② 基础排版
+     ============================================================ */
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--txt);
+    background:var(--page-bg);
+    background-attachment:fixed;
+    font-family:-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.8;padding:26px 18px;-webkit-font-smoothing:antialiased;
+    transition:background .25s ease,color .25s ease}
+  .wrap{max-width:960px;margin:0 auto}
+
+  /* 顶部：胶囊目录 + 主题开关 */
+  .nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:center}
+  .nav a{font-size:11.5px;color:var(--muted);text-decoration:none;border:1px solid var(--line);
+    border-radius:999px;padding:2px 10px;background:var(--panel)}
+  .nav a:hover{color:var(--accent);border-color:var(--accent)}
+  .theme-btn{margin-left:auto;font-size:11.5px;color:var(--muted);border:1px solid var(--line);
+    border-radius:999px;padding:2px 12px;background:var(--panel);cursor:pointer;font-family:inherit;
+    transition:color .16s,border-color .16s}
+  .theme-btn:hover{color:var(--accent);border-color:var(--accent)}
+  .backlink{font-size:12.5px;margin:0 0 12px}
+  .backlink a{color:var(--accent);text-decoration:none}
+
+  h1{font-size:25px;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 20px;font-size:14px}
+  h2{font-size:19px;margin:34px 0 10px;padding-left:11px;border-left:4px solid var(--accent);scroll-margin-top:16px}
+  h3{font-size:14px;margin:18px 0 6px;color:var(--p)}
+  p{color:var(--p);margin:8px 0;font-size:14px}
+
+  /* 语义色工具类：一个颜色只干一件事 */
+  .b{color:var(--accent)}.g{color:var(--accent2)}.o{color:var(--warm)}.pk{color:var(--pink)}
+  .y{color:var(--yellow)}.r{color:var(--red)}.cy{color:var(--cyan)}
+
+  /* ============================================================
+     ③ 叙述块
+     ============================================================ */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:12px 0}
+  /* 最关键的那句判断，建议只出现一次 */
+  .core{background:var(--core-bg);border:1px solid var(--core-line);
+    border-radius:12px;padding:16px 20px;font-size:15px;margin:14px 0}
+  .quote{border-left:3px solid var(--accent2);background:var(--quote-bg);padding:10px 14px;
+    border-radius:0 8px 8px 0;margin:14px 0;font-size:13px;color:var(--p);font-style:italic}
+  .note{background:var(--note-bg);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;
+    padding:10px 14px;margin:12px 0;font-size:13px;color:var(--p)}
+  .quiz{background:var(--quiz-bg);border-left:3px solid var(--pink);border-radius:0 8px 8px 0;
+    padding:10px 14px;margin:12px 0;font-size:13px;color:var(--p)}
+  .quiz b{color:var(--pink)}
+  .quiz ol{margin:6px 0 0;padding-left:20px}
+  .quiz li{margin:3px 0}
+  code{background:var(--code-bg);border:1px solid var(--code-line);padding:0 5px;border-radius:4px;
+    color:var(--code-fg);font-size:12px;font-family:var(--mono)}
+
+  /* ============================================================
+     ④ 数字条：两三个就够
+     ============================================================ */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+  .stats>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 10px;text-align:center}
+  .stats b{display:block;font-family:var(--mono);font-size:30px;line-height:1.15;color:var(--accent2)}
+  .stats span{font-size:11px;color:var(--muted)}
+  .stats .n2 b{color:var(--warm)}
+  .stats .n3 b{color:var(--pink)}
+
+  /* ============================================================
+     ⑤ 表格
+     ============================================================ */
+  table{border-collapse:collapse;width:100%;margin:10px 0;font-size:12.5px}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:12px}
+  td:first-child{color:var(--yellow);font-weight:600;width:27%}
+  .fixt td:first-child{font-family:var(--mono);font-size:11.5px;font-weight:500;width:30%}
+  td{word-break:break-word}
+
+  /* ============================================================
+     ⑥ 图示盒：所有图都住在这里
+     ============================================================ */
+  .diag{background:var(--diag);border:1px solid var(--line);border-radius:12px;
+    padding:18px 18px 22px;margin:14px 0;box-shadow:var(--diag-shadow)}
+  .bigrule{text-align:center;font-family:var(--mono);font-size:13.5px;color:var(--txt);
+    background:var(--rule-bg);border:1px solid var(--code-line);border-radius:9px;padding:12px;margin:12px 0}
+
+  /* 6.1 时间轴 */
+  .lanes{margin:8px 0}
+  .lane{display:flex;align-items:center;height:36px}
+  .lanen{width:108px;flex:none;text-align:right;padding-right:12px;font-family:var(--mono);
+    font-size:10.5px;color:var(--p);white-space:nowrap}
+  .lanet{flex:1;position:relative;height:36px;border-left:1px solid var(--lane-line)}
+  .lbar{position:absolute;top:10px;height:16px;border-radius:5px;font-family:var(--mono);
+    font-size:9.5px;font-weight:700;color:var(--lbar-fg);display:flex;align-items:center;justify-content:center;
+    white-space:nowrap;overflow:hidden}
+  .lbar.model{background:var(--model)}
+  .lbar.safe{background:var(--accent2)}
+  .lbar.unsafe{background:var(--warm)}
+  .lbar.res{background:var(--pink)}
+  .vmark{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--vmark);z-index:2}
+  .axis{display:flex;padding-left:108px;font-size:9.5px;color:var(--muted);margin-bottom:2px;
+    font-family:var(--mono)}
+  .axis span{flex:1}
+
+  /* 6.2 分类行：平级条目 */
+  .sched{margin:10px 0}
+  .srow{display:flex;align-items:center;gap:6px;margin:7px 0;flex-wrap:wrap;font-size:14px}
+  .srow>span:last-child{flex:1;min-width:0}
+  .stag{flex:none;width:52px;text-align:center;font-size:10px;border-radius:5px;padding:1px 0;
+    font-family:var(--mono);border:1px solid transparent}
+  .stag.g{color:var(--accent2);border-color:var(--stag-g-line);background:var(--stag-g-bg)}
+  .stag.o{color:var(--warm);border-color:var(--stag-o-line);background:var(--stag-o-bg)}
+  .chip{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);background:var(--panel);
+    border-radius:6px;padding:2px 9px;color:var(--p)}
+  .chip.hot{border-color:var(--chip-hot-line)}
+  .snote{font-size:11px;color:var(--muted);margin-left:58px}
+
+  /* 6.3 主干流程：横向，窄屏转竖向 */
+  .flow{display:flex;align-items:center;gap:0;margin:10px 0}
+  .fnode{flex:1;background:var(--node-bg);border:1px solid var(--node-line);border-radius:9px;
+    padding:9px 6px;text-align:center;font-family:var(--mono);font-size:11.5px}
+  .fnode small{display:block;font-family:-apple-system,"Segoe UI","PingFang SC",sans-serif;
+    font-size:10px;color:var(--muted)}
+  .flink{width:46px;flex:none;text-align:center;color:var(--flink);font-size:13px}
+
+  /* 6.4 层级树 */
+  .tree{margin:10px 0}
+  .tnode{display:inline-block;font-family:var(--mono);font-size:11px;border-radius:8px;
+    padding:6px 12px;background:var(--panel);border:1px solid var(--line)}
+  .tnode{max-width:100%;word-break:break-word}
+  .tnode.main{border-color:var(--node-main-line);background:var(--node-main-bg)}
+  .tnode.bad{border-color:var(--node-bad-line);background:var(--node-bad-bg);color:var(--red)}
+  .tkids{margin:6px 0 0 14px;padding-left:18px;border-left:1px dashed var(--kids-line);
+    display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+
+  /* ============================================================
+     ⑦ 并排块
+     ============================================================ */
+  .mini{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+  .mini div{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:10px 13px;font-size:12px}
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+  .cbox{border-radius:10px;padding:13px 15px;font-size:12px;background:var(--diag)}
+  .cbox.bad{border:1px solid var(--cbox-bad-line)}
+  .cbox.good{border:1px solid var(--cbox-good-line)}
+  .cbox .ct{font-size:12px;font-weight:700;margin-bottom:8px}
+  .cbox p{font-size:12px;margin:5px 0;line-height:1.7}
+
+  /* ============================================================
+     ⑧ 响应式 & 打印
+     ============================================================ */
+  @media(max-width:760px){
+    .stats,.cmp,.mini{grid-template-columns:1fr}
+    .lanen{width:78px}
+    .axis{padding-left:78px}
+    .flow{flex-direction:column;gap:6px;align-items:stretch}
+    .fnode{width:100%;flex:none}
+    .flink{width:auto}
+    .snote{margin-left:0}
+    .theme-btn{margin-left:0}
+    table{font-size:11.5px}
+    .fixt td:first-child{width:36%;word-break:break-all}
+  }
+  @media print{
+    html,html[data-theme="dark"]{
+      --page-bg:#fff;--txt:#1b1f24;--p:#3d4249;--muted:#7c7468;
+      --panel:#fffefb;--panel2:#f7f4ec;--line:#ddd4c4;--diag:#fffdf8;--rule-bg:#fbf8f1;
+      --code-bg:#f1ece1;--code-line:#e6dfd1;--code-fg:#6b2f96;
+      --node-bg:#fffefb;--node-line:#d9d0c0;
+    }
+    body{background:#fff;padding:0}
+    .diag,.card,.core,.cmp,.mini>div{break-inside:avoid}
+    .nav,.theme-btn{display:none}
+  }
+  @media(prefers-reduced-motion:reduce){
+    body{transition:none}
+    .nav a,.theme-btn{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="nav">
+    <a href="#s1">一、Pod 是什么</a>
+    <a href="#s2">二、里面装什么</a>
+    <a href="#s3">三、怎么调度</a>
+    <a href="#s4">四、生命周期</a>
+    <a href="#s5">五、常见误区</a>
+    <button id="themeToggle" class="theme-btn" type="button" aria-label="切换深色/浅色主题">深色</button>
+  </div>
+
+  <h1>K8s Pod：最小部署单元，不是容器</h1>
+  <div class="sub">你本来只想跑一个容器，K8s 却非要再包一层——为什么？</div>
+
+  <!-- 🎯 最关键的那句判断 -->
+  <div class="core">
+    🎯 <b>一句话</b>：Pod 是 K8s 调度的最小单位，是一台共享网络和存储的“小房子”，里面住一至多个容器。<br>
+    最反直觉的是：<b class="pk">你以为容器是基本单位，实际 K8s 从不单独调度容器，只调度 Pod。</b>
+  </div>
+
+  <div class="stats">
+    <div><b>1+</b><span>一个 Pod 里至少一个容器</span></div>
+    <div class="n2"><b>IP</b><span>每个 Pod 一个独立 IP</span></div>
+    <div class="n3"><b>共享</b><span>同一 Pod 内共享网络和存储</span></div>
+  </div>
+
+  <h2 id="s1">一、Pod 是什么：先给直觉，再给定义</h2>
+  <div class="card">
+    <p>你熟悉 Docker：一个容器跑一个进程，很干净。K8s 偏偏不直接管容器，而是再包一层，叫 <b class="b">Pod</b>。</p>
+    <p>把 Pod 想象成 <b class="g">一台只有一间房的小房子</b>。房子里可以住一个人（单容器），也可以住几个人（多容器）。他们共用同一个门牌号（IP）、同一个厨房（存储卷），但各自有各自的床（容器）。</p>
+    <p style="margin-bottom:0">这个比方能推下去，是因为：门牌号对应 Pod 的独立 IP，厨房对应共享 Volume，床对应容器。而 K8s 的调度器只认“房子”，不认“房间里的人”——<b class="r">它从不直接操作容器。</b></p>
+  </div>
+  <div class="note">Pod 里的容器共享 Network Namespace：彼此可以用 <code>localhost</code> 直接通信，就像住在同一间房里。</div>
+
+  <h2 id="s2">二、里面装什么：三种容器，一张图看清</h2>
+  <div class="diag">
+    <div class="tree">
+      <div class="tnode main">Pod（小房子）</div>
+      <div class="tkids">
+        <div class="tnode">Init 容器：先跑完，才能开门（初始化、等依赖）</div>
+        <div class="tkids">
+          <div class="tnode">主容器：真正干活的 App</div>
+          <div class="tkids">
+            <div class="tnode">Sidecar 容器：陪跑助手（日志、监控、代理）</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="snote" style="margin-top:12px">Init 容器跑完才启动主容器；Sidecar 和主容器同生命周期。失败粒度 = <b class="g">整个 Pod</b>：一个容器挂掉，整个 Pod 被重启或替换。</div>
+  </div>
+
+  <h2 id="s3">三、怎么调度：K8s 把 Pod 扔进集群</h2>
+  <div class="diag">
+    <div class="flow">
+      <div class="fnode">你写 YAML<small>声明镜像、资源、副本数</small></div>
+      <div class="flink">──▶</div>
+      <div class="fnode">kubectl apply<small>提交给 API Server</small></div>
+      <div class="flink">──▶</div>
+      <div class="fnode">Scheduler<small>挑一台有空闲的 Node</small></div>
+      <div class="flink">──▶</div>
+      <div class="fnode">Kubelet<small>在 Node 上启动 Pod</small></div>
+    </div>
+    <div class="snote" style="margin-top:10px">你从不直接“创建容器”，你创建的是 Pod。K8s 再把这个 Pod 安排到某台 Node 上。</div>
+  </div>
+
+  <h2 id="s4">四、生命周期：从 Pending 到 Terminated</h2>
+  <div class="diag">
+    <div class="axis"><span>创建</span><span>调度</span><span>运行</span><span>终止</span></div>
+    <div class="lanes">
+      <div class="lane"><div class="lanen">状态</div><div class="lanet">
+        <div class="lbar model" style="left:0;width:20%">Pending</div>
+        <div class="lbar safe" style="left:20%;width:50%">Running</div>
+        <div class="lbar unsafe" style="left:70%;width:30%">Succeeded / Failed</div></div></div>
+      <div class="lane"><div class="lanen">容器</div><div class="lanet">
+        <div class="lbar model" style="left:20%;width:12%">Init</div>
+        <div class="lbar safe" style="left:32%;width:38%">Main</div>
+        <div class="lbar res" style="left:70%;width:30%">Terminated</div></div></div>
+      <div class="vmark" style="left:0"></div>
+    </div>
+    <div class="snote" style="margin-top:10px">Pod 本身也是“用完即走”：节点故障、资源不足、升级镜像时，K8s 会<b class="r">删除旧 Pod，创建新 Pod</b>，而不是原地修复。</div>
+  </div>
+
+  <h2 id="s5">五、常见误区：以为 X，实际 Y</h2>
+  <div class="cmp">
+    <div class="cbox bad">
+      <div class="ct r">❌ 直觉做法</div>
+      <p>“Pod 就是容器，我直接 <code>docker run</code> 就行。”</p>
+      <p>代价：<b class="r">失去 K8s 的调度、自愈、服务发现能力</b>。容器挂了就真挂了，没人替你重启。</p>
+    </div>
+    <div class="cbox good">
+      <div class="ct g">✅ 实际做法</div>
+      <p>“Pod 是 K8s 的最小调度单元，我通过 Deployment 管理 Pod 副本。”</p>
+      <p>代价：<b class="o">多写一层 YAML</b>，但换来副本数、滚动更新、自动恢复。</p>
+    </div>
+  </div>
+
+  <div class="mini">
+    <div><b class="y">Pod 是临时的</b><br>IP 会变，别在代码里硬编码 Pod IP。</div>
+    <div><b class="y">别用 Pod 存状态</b><br>Pod 删了数据就没了，状态要挂 Volume 或外部存储。</div>
+    <div><b class="y">单 Pod 是反模式</b><br>生产环境至少两个副本，靠 Deployment 或 StatefulSet 管。</div>
+    <div><b class="y">以为 X → 实际 Y</b><br>以为“容器是基本单位”，实际“Pod 才是；容器只是 Pod 里的住户”。</div>
+  </div>
+
+  <div class="quiz">
+    <b>合上页面前，试着答一下</b>
+    <ol>
+      <li>如果 Pod 里的一个容器 OOM 挂了，K8s 会重启整个 Pod 还是只重启那个容器？</li>
+      <li>为什么两个容器要放在同一个 Pod 里，而不是拆成两个独立 Pod？</li>
+      <li>Pod 的 IP 在重启后会变吗？这对你的服务发现有什么影响？</li>
+    </ol>
+  </div>
+
+  <div class="bigrule">K8s 调度的是 Pod，不是容器；Pod 是房子，容器是住户。</div>
+
+  <div class="quote">
+    所以这一切加起来意味着什么：Pod 是 K8s 抽象出的最小可调度实体，它把一至多个容器打包成一个共享网络、共享存储、同生共死的单元。理解了这一点，你就明白为什么 K8s 的所有上层对象——Deployment、Service、StatefulSet——最终都落在 Pod 上。它不是多一层累赘，而是多一层可管理的边界。
+  </div>
+
+  <div class="card" style="text-align:center;color:var(--muted);font-size:12px">
+    依据：Kubernetes 官方文档 <code>docs/concepts/workloads/pods/</code> · 作者生产环境运维记录 2026-11<br>
+    生命周期图基于 Pod Phase 官方定义；<b>“房子”类比为简化模型，实际网络/存储隔离由 Namespace 和 Volume 实现。</b>
+  </div>
+</div>
+
+<script>
+/* 主题开关：首次跟随系统，选择写入 localStorage，刷新后保持 */
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('themeToggle');
+  var KEY = 'vl-theme';
+  function apply(mode) {
+    root.setAttribute('data-theme', mode);
+    var dark = mode === 'dark';
+    btn.textContent = dark ? '浅色' : '深色';
+    btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+  }
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  var initial = saved || ((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
+  apply(initial);
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    apply(next);
+    try { localStorage.setItem(KEY, next); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>
