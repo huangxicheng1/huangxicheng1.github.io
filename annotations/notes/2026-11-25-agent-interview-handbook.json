@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "entry": "notes/2026-11-25-agent-interview-handbook",
+  "updated": "2026-11-29T13:32:43.382Z",
+  "annotations": [
+    {
+      "id": "an_ksfjd7rec",
+      "quote": "1.什么是pod？它的作用是什么？它怎么自动扩缩容？和agent的关系是什么？",
+      "prefix": "8s怎么运行，一个服务从开发到上线需要做什么，必须了解。",
+      "suffix": " 2.用户访问公司域名，这个请求最后怎么打到这个pod上",
+      "start": 11230,
+      "body": "https://huangxicheng1.github.io/k8s-pod-minimal-unit.html",
+      "author": "huangxicheng1",
+      "created": "2026-11-29T13:32:43.380Z",
+      "updated": "2026-11-29T13:32:43.380Z"
+    }
+  ]
+}
