@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "entry": "notes/2026-11-27-jd-agent-interview-guide",
+  "updated": "2026-12-01T10:21:26.079Z",
+  "annotations": [
+    {
+      "id": "an_uvkgk1gse",
+      "quote": "多路",
+      "prefix": "化1.1 面试时的一句话介绍针对商品可用性接口在大促期间",
+      "suffix": " RPC 等待占用平台线程、限制吞吐的问题，我采用 JD",
+      "start": 537,
+      "body": "一次商品可用性校验要并行访问库存、供给、风控三个下游，也就是三条独立的调用路径",
+      "author": "huangxicheng1",
+      "created": "2026-12-01T10:21:26.078Z",
+      "updated": "2026-12-01T10:21:26.078Z"
+    }
+  ]
+}
