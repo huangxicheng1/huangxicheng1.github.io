@@ -1,7 +1,7 @@
 {
   "version": 1,
   "entry": "notes/2026-11-27-jd-agent-interview-guide",
-  "updated": "2026-12-01T10:23:09.193Z",
+  "updated": "2026-12-01T10:28:48.468Z",
   "annotations": [
     {
       "id": "an_uvkgk1gse",
@@ -24,6 +24,17 @@
       "author": "huangxicheng1",
       "created": "2026-12-01T10:23:09.192Z",
       "updated": "2026-12-01T10:23:09.192Z"
+    },
+    {
+      "id": "an_d842uhy4y",
+      "quote": "SKU",
+      "prefix": "户是否可以买，并为后续价格展示或算价提供必要信息。一次 ",
+      "suffix": " 校验需要访问三个下游：下游能力检查内容库存商品库存及用",
+      "start": 688,
+      "body": "商品的最小可售单元",
+      "author": "huangxicheng1",
+      "created": "2026-12-01T10:28:48.466Z",
+      "updated": "2026-12-01T10:28:48.466Z"
     }
   ]
 }
