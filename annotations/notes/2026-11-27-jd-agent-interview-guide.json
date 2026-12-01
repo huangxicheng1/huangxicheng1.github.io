@@ -1,7 +1,7 @@
 {
   "version": 1,
   "entry": "notes/2026-11-27-jd-agent-interview-guide",
-  "updated": "2026-12-01T10:21:26.079Z",
+  "updated": "2026-12-01T10:23:09.193Z",
   "annotations": [
     {
       "id": "an_uvkgk1gse",
@@ -13,6 +13,17 @@
       "author": "huangxicheng1",
       "created": "2026-12-01T10:21:26.078Z",
       "updated": "2026-12-01T10:21:26.078Z"
+    },
+    {
+      "id": "an_z9t2uooco",
+      "quote": "RPC",
+      "prefix": "1 面试时的一句话介绍针对商品可用性接口在大促期间多路 ",
+      "suffix": " 等待占用平台线程、限制吞吐的问题，我采用 JDK 21",
+      "start": 540,
+      "body": "这三路都是远程调用，不是本地方法。库存服务的线上延时约为 70ms",
+      "author": "huangxicheng1",
+      "created": "2026-12-01T10:23:09.192Z",
+      "updated": "2026-12-01T10:23:09.192Z"
     }
   ]
 }
