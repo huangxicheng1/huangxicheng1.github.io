@@ -160,8 +160,11 @@
 
   function codeBlock(lines, language) {
     const lang = /^[a-zA-Z0-9+#-]{1,20}$/.test(language) ? language.toLowerCase() : '';
-    const labels = { js: 'JavaScript', javascript: 'JavaScript', ts: 'TypeScript', typescript: 'TypeScript', css: 'CSS', html: 'HTML', json: 'JSON', jsonc: 'JSON', java: 'Java', sql: 'SQL', py: 'Python', python: 'Python', bash: 'Bash', sh: 'Shell', shell: 'Shell', zsh: 'Zsh' };
+    const labels = { js: 'JavaScript', javascript: 'JavaScript', ts: 'TypeScript', typescript: 'TypeScript', css: 'CSS', html: 'HTML', json: 'JSON', jsonc: 'JSON', java: 'Java', sql: 'SQL', py: 'Python', python: 'Python', bash: 'Bash', sh: 'Shell', shell: 'Shell', zsh: 'Zsh', mermaid: 'MERMAID' };
     const label = Object.hasOwn(labels, lang) ? labels[lang] : (lang ? lang.toUpperCase() : 'CODE');
+    if (lang === 'mermaid') {
+      return `<div class="md-code md-mermaid"><div class="md-code-head"><span class="code-dots" aria-hidden="true">● ● ●</span><span>MERMAID</span></div><div class="mermaid-body"><pre class="mermaid-src">${escapeHTML(lines.join('\n'))}</pre><div class="mermaid-graph"></div></div></div>`;
+    }
     return `<div class="md-code"><div class="md-code-head"><span class="code-dots" aria-hidden="true">● ● ●</span><span>${escapeHTML(label)}</span></div><pre><code>${highlightCode(lines.join('\n'), lang)}</code></pre></div>`;
   }
 
@@ -289,6 +292,56 @@
     $('#vaultMeta').textContent = `${window.VAULT_LOCAL ? 'LOCAL PREVIEW · 明文直读' : 'UNSEALED'} · 共 ${state.notes.length} 篇 · ${state.query ? `筛出 ${notes.length} 篇` : '全部在位'}`;
   }
 
+  /* Mermaid：只有正文里真的出现 ```mermaid 才加载渲染器（3 MB，别拖慢普通笔记） */
+  let mermaidPromise = null;
+  function ensureMermaid() {
+    if (window.mermaid) return Promise.resolve(window.mermaid);
+    if (!mermaidPromise) {
+      mermaidPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = '../vendor/mermaid.min.js';
+        script.async = true;
+        script.onload = () => (window.mermaid ? resolve(window.mermaid) : reject(new Error('mermaid 未挂载')));
+        script.onerror = () => reject(new Error('mermaid 加载失败'));
+        document.head.append(script);
+      });
+    }
+    return mermaidPromise;
+  }
+
+  async function renderMermaid(root, force) {
+    const scope = root || document;
+    const blocks = Array.from(scope.querySelectorAll('.md-mermaid'));
+    if (!blocks.length) return;
+    let mermaid;
+    try { mermaid = await ensureMermaid(); } catch { return; }
+    const dark = !document.body.classList.contains('light');
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'strict',
+      theme: dark ? 'dark' : 'default',
+      fontFamily: 'inherit',
+      flowchart: { useMaxWidth: true, htmlLabels: true, curve: 'basis' },
+      sequence: { useMaxWidth: true }
+    });
+    let seq = 0;
+    for (const block of blocks) {
+      if (block.classList.contains('is-rendered') && !force) continue;
+      const source = block.querySelector('.mermaid-src');
+      const graph = block.querySelector('.mermaid-graph');
+      if (!source || !graph) continue;
+      try {
+        const { svg } = await mermaid.render(`mmd-${Date.now().toString(36)}-${++seq}`, source.textContent);
+        graph.innerHTML = svg;
+        block.classList.add('is-rendered');
+        block.classList.remove('is-render-error');
+      } catch (error) {
+        graph.innerHTML = '';
+        block.classList.add('is-render-error');
+      }
+    }
+  }
+
   function openNote(id) {
     const note = state.notes.find(item => item.id === id);
     if (!note) { closeNote(); return; }
@@ -298,6 +351,7 @@
     $('#readerSummary').textContent = note.summary || '';
     $('#readerSummary').hidden = !note.summary;
     $('#readerBody').innerHTML = markdown(note.content);
+    renderMermaid($('#readerBody'));
     reader.hidden = false;
     listHost.hidden = true;
     emptyHint.hidden = true;
@@ -369,6 +423,7 @@
         const light = document.body.classList.toggle('light');
         toggle.textContent = light ? '☾' : '☼';
         localStorage.setItem('muse-theme', light ? 'light' : 'dark');
+        renderMermaid(document, true);
       });
     } catch { /* 没有 localStorage 也能看 */ }
     const year = $('#footerYear');

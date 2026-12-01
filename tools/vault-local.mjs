@@ -43,10 +43,13 @@ function page() {
     warning = String(error && error.message ? error.message : error);
   }
   // 明文直接内联进页面：这是本机预览，不做加密，也不需要口令。
-  const bridge = `<script>window.VAULT_LOCAL = ${JSON.stringify({ notes })}${
-    warning ? `; window.VAULT_LOCAL_WARNING = ${JSON.stringify(warning)}` : ""
+  // 笔记正文里可能带 </script>，不转义会把后面的 JSON 当正文吐到页面上。
+  const safe = (value) => JSON.stringify(value).replace(/<\/script/gi, "<\\/script");
+  const bridge = `<script>window.VAULT_LOCAL = ${safe({ notes })}${
+    warning ? `; window.VAULT_LOCAL_WARNING = ${safe(warning)}` : ""
   };</script>`;
-  return readFileSync(PAGE, "utf8").replace('<script defer src="./data.js"></script>', bridge);
+  // 替换值用函数返回：笔记正文里的 $& / $1 等不会被当成 replace 的替换模式。
+  return readFileSync(PAGE, "utf8").replace('<script defer src="./data.js"></script>', () => bridge);
 }
 
 const server = createServer((request, response) => {
@@ -59,7 +62,7 @@ const server = createServer((request, response) => {
     return response.end(html);
   }
 
-  const allowed = /^\/(vault\/(vault-app\.js|vault\.css)|archive\.css|favicon\.svg|logo\.png)$/;
+  const allowed = /^\/(vault\/(vault-app\.js|vault\.css)|archive\.css|vendor\/mermaid\.min\.js|favicon\.svg|logo\.png)$/;
   if (!allowed.test(path)) {
     response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
     return response.end("404 · 本地预览只提供封存室页面本身");

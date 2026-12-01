@@ -432,6 +432,23 @@ body.light .category-card.active { border-color: var(--orange); }
 .code-dots { color: var(--orange); font-size: 7px; letter-spacing: .3em; }
 .md-code pre { padding: 16px 18px; overflow-x: auto; }
 .md-code code { background: none; border: 0; padding: 0; color: var(--code-ink); font-size: 12px; line-height: 1.85; }
+.md-mermaid .mermaid-body { padding: 18px 16px; overflow-x: auto; }
+.md-mermaid .mermaid-src {
+  margin: 0; padding: 0; background: none; border: 0;
+  font-family: var(--mono); font-size: 11.5px; line-height: 1.8; color: var(--ink-soft); white-space: pre-wrap;
+}
+.md-mermaid .mermaid-graph { display: none; }
+.md-mermaid.is-rendered .mermaid-graph { display: block; }
+.md-mermaid.is-rendered .mermaid-src { display: none; }
+.md-mermaid .mermaid-graph svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.md-mermaid.is-render-error { border-color: var(--orange); }
+.md-mermaid.is-render-error .mermaid-graph { display: block; }
+.md-mermaid.is-render-error .mermaid-graph::after {
+  content: '这张图没渲染出来，下面是原始定义';
+  display: block; font-family: var(--mono); font-size: 10px; letter-spacing: .16em; color: var(--orange);
+}
+.md-mermaid.is-render-error .mermaid-src { display: block; margin-top: 10px; }
+body.light .md-mermaid .mermaid-graph svg { background: transparent; }
 .tok-comment { color: var(--tok-comment); font-style: italic; }
 .tok-string { color: var(--tok-string); }
 .tok-number { color: var(--tok-number); }

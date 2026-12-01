@@ -61,6 +61,7 @@
       const light = document.body.classList.toggle('light');
       toggle.textContent = light ? '☾' : '☼';
       saveSetting('muse-theme', light ? 'light' : 'dark');
+      renderMermaid(document, true);
     });
     $('#footerYear').textContent = today.getFullYear();
   }
@@ -395,8 +396,11 @@
   }
   function codeBlock(lines, language) {
     const lang = /^[a-zA-Z0-9+#-]{1,20}$/.test(language) ? language.toLowerCase() : '';
-    const labels = {js:'JavaScript',javascript:'JavaScript',ts:'TypeScript',typescript:'TypeScript',css:'CSS',html:'HTML',json:'JSON',jsonc:'JSON',java:'Java',lua:'Lua',sql:'SQL',py:'Python',python:'Python',bash:'Bash',sh:'Shell',shell:'Shell',zsh:'Zsh'};
+    const labels = {js:'JavaScript',javascript:'JavaScript',ts:'TypeScript',typescript:'TypeScript',css:'CSS',html:'HTML',json:'JSON',jsonc:'JSON',java:'Java',lua:'Lua',sql:'SQL',py:'Python',python:'Python',bash:'Bash',sh:'Shell',shell:'Shell',zsh:'Zsh',mermaid:'MERMAID'};
     const label = Object.hasOwn(labels, lang) ? labels[lang] : (lang ? lang.toUpperCase() : 'CODE');
+    if (lang === 'mermaid') {
+      return `<div class="md-code md-mermaid"><div class="md-code-head"><span class="code-dots" aria-hidden="true">● ● ●</span><span>MERMAID</span></div><div class="mermaid-body"><pre class="mermaid-src">${escapeHTML(lines.join('\n'))}</pre><div class="mermaid-graph"></div></div></div>`;
+    }
     return `<div class="md-code"><div class="md-code-head"><span class="code-dots" aria-hidden="true">● ● ●</span><span>${escapeHTML(label)}</span></div><pre><code>${highlightCode(lines.join('\n'), lang)}</code></pre></div>`;
   }
   function pipeCells(line) {
@@ -475,10 +479,59 @@
   }
   /* 编辑页（admin.html）复用同一个 Markdown 渲染器，保证"预览"和"线上"是同一套代码 */
   window.SITE_MD = markdown;
+  window.SITE_RENDER_MERMAID = renderMermaid;
+  /* Mermaid 图表：只在页面上真的出现 ```mermaid 时才去加载 3 MB 的渲染器 */
+  let mermaidPromise = null;
+  function ensureMermaid() {
+    if (window.mermaid) return Promise.resolve(window.mermaid);
+    if (!mermaidPromise) {
+      mermaidPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'vendor/mermaid.min.js';
+        script.async = true;
+        script.onload = () => (window.mermaid ? resolve(window.mermaid) : reject(new Error('mermaid 未挂载')));
+        script.onerror = () => reject(new Error('mermaid 加载失败'));
+        document.head.append(script);
+      });
+    }
+    return mermaidPromise;
+  }
+  async function renderMermaid(root, force) {
+    const scope = root || document;
+    const blocks = Array.from(scope.querySelectorAll('.md-mermaid'));
+    if (!blocks.length) return;
+    let mermaid;
+    try { mermaid = await ensureMermaid(); } catch { return; }
+    const dark = !document.body.classList.contains('light');
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'strict',
+      theme: dark ? 'dark' : 'default',
+      fontFamily: 'inherit',
+      flowchart: { useMaxWidth: true, htmlLabels: true, curve: 'basis' },
+      sequence: { useMaxWidth: true }
+    });
+    let seq = 0;
+    for (const block of blocks) {
+      if (block.classList.contains('is-rendered') && !force) continue;
+      const source = block.querySelector('.mermaid-src');
+      const graph = block.querySelector('.mermaid-graph');
+      if (!source || !graph) continue;
+      try {
+        const { svg } = await mermaid.render(`mmd-${Date.now().toString(36)}-${++seq}`, source.textContent);
+        graph.innerHTML = svg;
+        block.classList.add('is-rendered');
+        block.classList.remove('is-render-error');
+      } catch (error) {
+        graph.innerHTML = '';
+        block.classList.add('is-render-error');
+      }
+    }
+  }
   /** 加密笔记的阅读页：已解锁就直接渲染，否则先要口令。 */
   function openSecretEntry(entry) {
     const host = $('#articleBody');
-    const paint = content => { host.innerHTML = markdown(content); };
+    const paint = content => { host.innerHTML = markdown(content); renderMermaid(host); };
     if (!window.SecretNotes) { host.textContent = '这篇加密档案需要在站内页面里打开。'; return; }
 
     window.SecretNotes.content(entry.id).then(content => {
@@ -546,7 +599,7 @@
     $('#articleTitle').textContent = entry.title;
     $('#articleSummary').textContent = entry.summary || '';
     if (entry.secret) openSecretEntry(entry);
-    else $('#articleBody').innerHTML = markdown(entry.content);
+    else { $('#articleBody').innerHTML = markdown(entry.content); renderMermaid($('#articleBody')); }
     const tags = $('#articleTags'); tags.replaceChildren();
     for (const tag of entry.tags || []) tags.append(el('span','',`# ${tag}`));
     const back = $('#readerBack'); back.replaceChildren();
