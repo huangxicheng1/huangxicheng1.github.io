@@ -1,7 +1,7 @@
 {
   "version": 1,
   "entry": "notes/2026-11-27-jd-agent-interview-guide",
-  "updated": "2026-12-01T10:29:32.121Z",
+  "updated": "2026-12-01T10:29:40.638Z",
   "annotations": [
     {
       "id": "an_uvkgk1gse",
@@ -24,6 +24,17 @@
       "author": "huangxicheng1",
       "created": "2026-12-01T10:23:09.192Z",
       "updated": "2026-12-01T10:23:09.192Z"
+    },
+    {
+      "id": "an_kmwyes2e6",
+      "quote": "SKU",
+      "prefix": "续增大线程池又可能带来更多资源开销。若一次请求包含多个 ",
+      "suffix": "，实际任务量还会随 SKU 数量放大。需要关注的不只是入",
+      "start": 861,
+      "body": "商品的最小可售单元",
+      "author": "huangxicheng1",
+      "created": "2026-12-01T10:29:40.638Z",
+      "updated": "2026-12-01T10:29:40.638Z"
     }
   ]
 }
