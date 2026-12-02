@@ -2,18 +2,22 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <script>
-    /* 开屏动画握手：开屏就绪前先藏住页面本体，避免黑幕前闪出内容。 */
-    (function () {
-      document.documentElement.classList.add('boot-pending');
-      window.__MUSE_BOOT_AT__ = Date.now();
-      setTimeout(function () {
-        if (!window.__MUSE_BOOT_STARTED__) {
-          document.documentElement.classList.remove('boot-pending');
-        }
-      }, 3200);
-    })();
-  </script>
+  <!-- 开屏动画已于 2026-12-02 暂停：splash.css / splash.js 文件都还在，只是这几个页面不再加载它们。
+       恢复方法：①把下面 splash.css、splash.js 两行的注释去掉；②在本注释后面补回原来的握手脚本：
+         <script>
+           (function () {
+             document.documentElement.classList.add('boot-pending');
+             window.__MUSE_BOOT_AT__ = Date.now();
+             setTimeout(function () {
+               if (!window.__MUSE_BOOT_STARTED__) {
+                 document.documentElement.classList.remove('boot-pending');
+               }
+             }, 3200);
+           })();
+         </script>
+       （这段脚本只负责「开屏就绪前先藏住页面」，开屏停用后它会把页面白屏 3.2 秒，所以一并移除；
+       下面那行 html.boot-pending 的兜底样式保留着，恢复时不用再补。） -->
+
   <style>html.boot-pending body > :not(#boot-root){visibility:hidden}html.boot-pending body{overflow:hidden}</style>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e9e6e0">
@@ -23,10 +27,10 @@
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <title>游玩档案 · 游戏库 · Isaac’s life</title>
   <link rel="stylesheet" href="../archive.css?v=4">
-  <link rel="stylesheet" href="../splash.css">
+  <!-- <link rel="stylesheet" href="../splash.css"> -->
   <link rel="stylesheet" href="./games.css">
   <script defer src="./games.js"></script>
-  <script defer src="../splash.js?v=3"></script>
+  <!-- <script defer src="../splash.js?v=3"></script> -->
 </head>
 <body data-page="games">
 
