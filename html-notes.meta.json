@@ -18,5 +18,9 @@
   "openmanus-vs-claude-code.html": {
     "category": "Agent",
     "tags": ["agent", "架构"]
+  },
+  "ab-test-same-group.html": {
+    "category": "工程",
+    "tags": ["a/b", "实验", "分桶"]
   }
 }

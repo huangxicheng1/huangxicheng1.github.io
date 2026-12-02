@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A/B 实验 · 为什么同一用户必须钉在同一组</title>
+<meta name="description" content="分组一旦漂移，归因、习惯、时间、方差四个推断同时作废。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="A/B 实验 · 为什么同一用户必须钉在同一组">
+<meta property="og:description" content="分组稳定的唯一目的：让「组」这个变量只承载版本差异。">
+<style>
+  /* ============================================================
+     ① 令牌表 —— 只许用这些变量，不要新增颜色
+     ============================================================ */
+  :root{
+    /* 结构色：亮色 = 暖纸 */
+    --page-bg:radial-gradient(1200px 700px at 50% -12%,#fffdf6 0%,#f4f0e6 52%,#ece6d9 100%);
+    --panel:#fffefb;--panel2:#efe9dd;--line:#ddd4c4;
+    --txt:#1b1f24;--p:#3d4249;--muted:#7c7468;
+    /* 语义色 */
+    --accent:#1f5fa8;   /* 蓝：机制、名词 */
+    --accent2:#16724b;  /* 绿：正确做法、正常路径 */
+    --warm:#b45309;     /* 橙：代价、权衡 */
+    --pink:#7a3ea8;     /* 紫：关键洞察 */
+    --red:#b3261e;      /* 红：坑、错误 */
+    --yellow:#8a6100;   /* 黄褐：数字、标识 */
+    --cyan:#0e6f78;     /* 青：补充说明 */
+    /* 组件专用 */
+    --diag:#fffdf8;--rule-bg:#fbf8f1;
+    --code-bg:#f1ece1;--code-line:#e6dfd1;--code-fg:#6b2f96;
+    --node-bg:#fffefb;--node-line:#d9d0c0;
+    --flink:#c6bdac;--kids-line:#d8cfbe;--lane-line:#e8e1d3;--vmark:#c9c0af;
+    --model:#6b7280;--lbar-fg:#fff;
+    /* 半透明 tint */
+    --core-bg:linear-gradient(135deg,rgba(122,62,168,.08),rgba(31,95,168,.05));
+    --core-line:rgba(122,62,168,.55);
+    --quote-bg:rgba(22,114,75,.06);
+    --note-bg:rgba(31,95,168,.06);
+    --quiz-bg:rgba(122,62,168,.05);
+    --diag-shadow:0 2px 12px rgba(90,74,44,.06);
+    --stag-g-line:rgba(22,114,75,.35);--stag-g-bg:rgba(22,114,75,.06);
+    --stag-o-line:rgba(180,83,9,.35);--stag-o-bg:rgba(180,83,9,.06);
+    --chip-hot-line:rgba(180,83,9,.45);
+    --node-main-line:rgba(22,114,75,.5);--node-main-bg:rgba(22,114,75,.05);
+    --node-bad-line:rgba(179,38,30,.45);--node-bad-bg:rgba(179,38,30,.05);
+    --cbox-bad-line:rgba(179,38,30,.4);--cbox-good-line:rgba(22,114,75,.4);
+    --mono:ui-monospace,SFMono-Regular,"Cascadia Code",Consolas,monospace;
+  }
+  /* 深色 = 冷墨；每个变量都要有对应值，漏一个就会出现深底黑字 */
+  html[data-theme="dark"]{
+    --page-bg:radial-gradient(1200px 700px at 50% -12%,#1d232c 0%,#161a21 52%,#101419 100%);
+    --panel:#1a1f27;--panel2:#232932;--line:#313845;
+    --txt:#e9e7e2;--p:#c3c9d2;--muted:#8f98a5;
+    --accent:#7ab0f5;--accent2:#5ecf9e;--warm:#eda267;--pink:#c391f7;
+    --red:#f0796f;--yellow:#d9ad3f;--cyan:#5fcbd6;
+    --diag:#171c23;--rule-bg:#1c222a;
+    --code-bg:#232a33;--code-line:#39414d;--code-fg:#d0aef5;
+    --node-bg:#1d232b;--node-line:#39414d;
+    --flink:#4b5461;--kids-line:#39414d;--lane-line:#2b323c;--vmark:#414a57;
+    --model:#7a8494;--lbar-fg:#10151b;
+    --core-bg:linear-gradient(135deg,rgba(195,145,247,.11),rgba(122,176,245,.07));
+    --core-line:rgba(195,145,247,.5);
+    --quote-bg:rgba(94,207,158,.09);
+    --note-bg:rgba(122,176,245,.09);
+    --quiz-bg:rgba(195,145,247,.08);
+    --diag-shadow:0 2px 14px rgba(0,0,0,.38);
+    --stag-g-line:rgba(94,207,158,.4);--stag-g-bg:rgba(94,207,158,.1);
+    --stag-o-line:rgba(237,162,103,.4);--stag-o-bg:rgba(237,162,103,.1);
+    --chip-hot-line:rgba(237,162,103,.5);
+    --node-main-line:rgba(94,207,158,.45);--node-main-bg:rgba(94,207,158,.08);
+    --node-bad-line:rgba(240,121,111,.45);--node-bad-bg:rgba(240,121,111,.08);
+    --cbox-bad-line:rgba(240,121,111,.45);--cbox-good-line:rgba(94,207,158,.45);
+  }
+
+  /* ============================================================
+     ② 基础排版
+     ============================================================ */
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--txt);
+    background:var(--page-bg);
+    background-attachment:fixed;
+    font-family:-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.8;padding:26px 18px;-webkit-font-smoothing:antialiased;
+    transition:background .25s ease,color .25s ease}
+  .wrap{max-width:960px;margin:0 auto}
+
+  /* 顶部：胶囊目录 + 主题开关 */
+  .nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:center}
+  .nav a{font-size:11.5px;color:var(--muted);text-decoration:none;border:1px solid var(--line);
+    border-radius:999px;padding:2px 10px;background:var(--panel)}
+  .nav a:hover{color:var(--accent);border-color:var(--accent)}
+  .theme-btn{margin-left:auto;font-size:11.5px;color:var(--muted);border:1px solid var(--line);
+    border-radius:999px;padding:2px 12px;background:var(--panel);cursor:pointer;font-family:inherit;
+    transition:color .16s,border-color .16s}
+  .theme-btn:hover{color:var(--accent);border-color:var(--accent)}
+
+  h1{font-size:25px;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 20px;font-size:14px}
+  h2{font-size:19px;margin:34px 0 10px;padding-left:11px;border-left:4px solid var(--accent);scroll-margin-top:16px}
+  h3{font-size:14px;margin:18px 0 6px;color:var(--p)}
+  p{color:var(--p);margin:8px 0;font-size:14px}
+
+  /* 语义色工具类：一个颜色只干一件事 */
+  .b{color:var(--accent)}.g{color:var(--accent2)}.o{color:var(--warm)}.pk{color:var(--pink)}
+  .y{color:var(--yellow)}.r{color:var(--red)}.cy{color:var(--cyan)}
+
+  /* ============================================================
+     ③ 叙述块
+     ============================================================ */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:12px 0}
+  /* 最关键的那句判断，建议只出现一次 */
+  .core{background:var(--core-bg);border:1px solid var(--core-line);
+    border-radius:12px;padding:16px 20px;font-size:15px;margin:14px 0}
+  .quote{border-left:3px solid var(--accent2);background:var(--quote-bg);padding:10px 14px;
+    border-radius:0 8px 8px 0;margin:14px 0;font-size:13px;color:var(--p);font-style:italic}
+  .note{background:var(--note-bg);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;
+    padding:10px 14px;margin:12px 0;font-size:13px;color:var(--p)}
+  .quiz{background:var(--quiz-bg);border-left:3px solid var(--pink);border-radius:0 8px 8px 0;
+    padding:10px 14px;margin:12px 0;font-size:13px;color:var(--p)}
+  .quiz b{color:var(--pink)}
+  .quiz ol{margin:6px 0 0;padding-left:20px}
+  .quiz li{margin:3px 0}
+  code{background:var(--code-bg);border:1px solid var(--code-line);padding:0 5px;border-radius:4px;
+    color:var(--code-fg);font-size:12px;font-family:var(--mono)}
+
+  /* ============================================================
+     ④ 数字条：两三个就够
+     ============================================================ */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+  .stats>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 10px;text-align:center}
+  .stats b{display:block;font-family:var(--mono);font-size:30px;line-height:1.15;color:var(--accent2)}
+  .stats span{font-size:11px;color:var(--muted)}
+  .stats .n2 b{color:var(--warm)}
+  .stats .n3 b{color:var(--pink)}
+
+  /* ============================================================
+     ⑤ 表格
+     ============================================================ */
+  table{border-collapse:collapse;width:100%;margin:10px 0;font-size:12.5px}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:12px}
+  td:first-child{color:var(--yellow);font-weight:600;width:27%}
+  .fixt td:first-child{font-family:var(--mono);font-size:11.5px;font-weight:500;width:30%}
+  td{word-break:break-word}
+
+  /* ============================================================
+     ⑥ 图示盒：所有图都住在这里
+     ============================================================ */
+  .diag{background:var(--diag);border:1px solid var(--line);border-radius:12px;
+    padding:18px 18px 22px;margin:14px 0;box-shadow:var(--diag-shadow)}
+  .bigrule{text-align:center;font-family:var(--mono);font-size:13.5px;color:var(--txt);
+    background:var(--rule-bg);border:1px solid var(--code-line);border-radius:9px;padding:12px;margin:12px 0}
+
+  /* 6.1 时间轴 */
+  .lanes{margin:8px 0}
+  .lane{display:flex;align-items:center;height:36px}
+  .lanen{width:108px;flex:none;text-align:right;padding-right:12px;font-family:var(--mono);
+    font-size:10.5px;color:var(--p);white-space:nowrap}
+  .lanet{flex:1;position:relative;height:36px;border-left:1px solid var(--lane-line)}
+  .lbar{position:absolute;top:10px;height:16px;border-radius:5px;font-family:var(--mono);
+    font-size:9.5px;font-weight:700;color:var(--lbar-fg);display:flex;align-items:center;justify-content:center;
+    white-space:nowrap;overflow:hidden}
+  .lbar.model{background:var(--model)}
+  .lbar.safe{background:var(--accent2)}
+  .lbar.unsafe{background:var(--warm)}
+  .lbar.res{background:var(--pink)}
+  .vmark{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--vmark);z-index:2}
+  .axis{display:flex;padding-left:108px;font-size:9.5px;color:var(--muted);margin-bottom:2px;
+    font-family:var(--mono)}
+  .axis span{flex:1}
+
+  /* 6.2 分类行：平级条目 */
+  .sched{margin:10px 0}
+  .srow{display:flex;align-items:center;gap:6px;margin:7px 0;flex-wrap:wrap;font-size:14px}
+  .srow>span:last-child{flex:1;min-width:0}
+  .stag{flex:none;width:52px;text-align:center;font-size:10px;border-radius:5px;padding:1px 0;
+    font-family:var(--mono);border:1px solid transparent}
+  .stag.g{color:var(--accent2);border-color:var(--stag-g-line);background:var(--stag-g-bg)}
+  .stag.o{color:var(--warm);border-color:var(--stag-o-line);background:var(--stag-o-bg)}
+  .chip{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);background:var(--panel);
+    border-radius:6px;padding:2px 9px;color:var(--p)}
+  .chip.hot{border-color:var(--chip-hot-line)}
+  .snote{font-size:11px;color:var(--muted);margin-left:58px}
+
+  /* 6.3 主干流程：横向，窄屏转竖向 */
+  .flow{display:flex;align-items:center;gap:0;margin:10px 0}
+  .fnode{flex:1;background:var(--node-bg);border:1px solid var(--node-line);border-radius:9px;
+    padding:9px 6px;text-align:center;font-family:var(--mono);font-size:11.5px}
+  .fnode small{display:block;font-family:-apple-system,"Segoe UI","PingFang SC",sans-serif;
+    font-size:10px;color:var(--muted)}
+  .flink{width:46px;flex:none;text-align:center;color:var(--flink);font-size:13px}
+
+  /* 6.4 层级树 */
+  .tree{margin:10px 0}
+  .tnode{display:inline-block;font-family:var(--mono);font-size:11px;border-radius:8px;
+    padding:6px 12px;background:var(--panel);border:1px solid var(--line)}
+  .tnode{max-width:100%;word-break:break-word}
+  .tnode.main{border-color:var(--node-main-line);background:var(--node-main-bg)}
+  .tnode.bad{border-color:var(--node-bad-line);background:var(--node-bad-bg);color:var(--red)}
+  .tkids{margin:6px 0 0 14px;padding-left:18px;border-left:1px dashed var(--kids-line);
+    display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+
+  /* ============================================================
+     ⑦ 并排块
+     ============================================================ */
+  .mini{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+  .mini div{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:10px 13px;font-size:12px}
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+  .cbox{border-radius:10px;padding:13px 15px;font-size:12px;background:var(--diag)}
+  .cbox.bad{border:1px solid var(--cbox-bad-line)}
+  .cbox.good{border:1px solid var(--cbox-good-line)}
+  .cbox .ct{font-size:12px;font-weight:700;margin-bottom:8px}
+  .cbox p{font-size:12px;margin:5px 0;line-height:1.7}
+
+  /* ============================================================
+     ⑧ 响应式 & 打印
+     ============================================================ */
+  @media(max-width:760px){
+    .stats,.cmp,.mini{grid-template-columns:1fr}
+    .lanen{width:78px}
+    .axis{padding-left:78px}
+    .flow{flex-direction:column;gap:6px;align-items:stretch}
+    .fnode{width:100%;flex:none}
+    .flink{width:auto}
+    .snote{margin-left:0}
+    .theme-btn{margin-left:0}
+    table{font-size:11.5px}
+    .fixt td:first-child{width:36%;word-break:break-all}
+  }
+  @media print{
+    html,html[data-theme="dark"]{
+      --page-bg:#fff;--txt:#1b1f24;--p:#3d4249;--muted:#7c7468;
+      --panel:#fffefb;--panel2:#f7f4ec;--line:#ddd4c4;--diag:#fffdf8;--rule-bg:#fbf8f1;
+      --code-bg:#f1ece1;--code-line:#e6dfd1;--code-fg:#6b2f96;
+      --node-bg:#fffefb;--node-line:#d9d0c0;
+    }
+    body{background:#fff;padding:0}
+    .diag,.card,.core,.cmp,.mini>div{break-inside:avoid}
+    .nav,.theme-btn{display:none}
+  }
+  @media(prefers-reduced-motion:reduce){
+    body{transition:none}
+    .nav a,.theme-btn{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 目录 -->
+  <div class="nav">
+    <a href="#s1">四个理由</a>
+    <a href="#s2">公式拆解</a>
+    <a href="#s3">时间混淆</a>
+    <a href="#s4">不是双跑</a>
+    <a href="#s5">工程习惯</a>
+    <button id="themeToggle" class="theme-btn" type="button" aria-label="切换深色/浅色主题">深色</button>
+  </div>
+
+  <h1>A/B 实验：为什么同一用户必须钉在同一组</h1>
+  <div class="sub">不是产品洁癖——分组一旦漂移，<b>归因、习惯、时间、方差</b>四个推断同时作废</div>
+
+  <!-- 🎯 最关键的那句判断 -->
+  <div class="core">
+    🎯 <b>分组稳定的唯一目的</b>：让「组」这个变量在实验期里只承载一个信息——<b class="pk">版本差异</b>。<br>
+    用户承载分组、时间承载环境、请求承载行为，各归其位，差值才能归因给版本本身。
+  </div>
+
+  <div class="stats">
+    <div><b>4</b><span>组别漂移会同时作废的推断</span></div>
+    <div class="n2"><b>20%</b><span>新方案初始放量（讲稿口径）</span></div>
+    <div class="n3"><b>1</b><span>个用户，实验期内只允许属于一组</span></div>
+  </div>
+
+  <!-- ============ 一 ============ -->
+  <h2 id="s1">先看结论：分组一跳，坏掉的是四件事</h2>
+  <div class="card">
+    <p style="margin-top:0">你可能会觉得，用户中途换组顶多是「体验不一致」这种小事。实际上它打击的是<b>实验结论的合法性本身</b>——四个推断同时失效，而且没有一个是靠加大样本量能救回来的。</p>
+    <div class="diag">
+      <div class="sched">
+        <div class="srow"><span class="stag o">归因</span><span class="chip">指标归属</span><span>指标按用户/会话聚合。换组后他的会话算谁的？按请求时点切，<b class="r">版本差与用户差搅在一起</b>；按用户归属，又没有单一版本口径</span></div>
+        <div class="srow"><span class="stag o">习惯</span><span class="chip">carryover</span><span>用户带着旧版的使用习惯进新版。行为变化来自<b class="r">习惯被打断</b>，不是新版差；这种污染两组都有</span></div>
+        <div class="srow"><span class="stag o">时间</span><span class="chip">混淆因子</span><span>分组随时间漂移，促销、高峰、模型调价混进组间差，<b class="r">环境差异被误读成版本收益</b></span></div>
+        <div class="srow"><span class="stag o">方差</span><span class="chip">统计单位</span><span>随机化单位应是用户。跨组让单位退化成请求；同一人前后请求高度相关，<b class="r">方差被低估，显著性是假的</b></span></div>
+      </div>
+      <div class="snote" style="margin-top:10px">四条里有三条（归因、时间、方差）是统计问题，只有一条（学习效应）是产品问题——但它们都由同一个动作引起：<b>中途换组</b>。</div>
+    </div>
+  </div>
+
+  <!-- ============ 二 ============ -->
+  <h2 id="s2">公式里每一截都在干什么</h2>
+  <p>分组公式只有一行，两个组成部分各管一件事：</p>
+  <div class="diag">
+    <div class="flow">
+      <div class="fnode">实验标识 + user_id<small>盐 + 主体</small></div>
+      <div class="flink">──▶</div>
+      <div class="fnode">Hash<small>确定性映射</small></div>
+      <div class="flink">──▶</div>
+      <div class="fnode">% 10000<small>0.01% 粒度</small></div>
+      <div class="flink">──▶</div>
+      <div class="fnode">bucket &lt; 2000<small>→ 新方案 ≈ 20%</small></div>
+    </div>
+    <div class="snote" style="margin-top:10px"><code>bucket = Hash(实验标识 + user_id) % 10000</code> · 粘性不需要存表，由哈希函数的确定性保证：同一个人、同一个实验，永远算出同一个 bucket。</div>
+  </div>
+
+  <div class="mini">
+    <div><b class="y">user_id → 粘性</b><br>同一用户在同一实验内每次算出同一个 bucket，实验期不换组。这是上面四条推断成立的物理基础。</div>
+    <div><b class="y">实验标识 → 重新洗牌</b><br>换实验换盐。没有它，同一批人会在<b>每个</b>实验里都进 treatment，treatment 组变成固定小圈子，不再是随机样本。</div>
+    <div><b class="y">% 10000 → 粒度</b><br>分母决定能表达的最小放量步长；万分之一粒度足够 1%、5%、20% 任意配比。</div>
+    <div><b class="y">bucket &lt; 2000 → 比例</b><br>2000/10000 = 20%。放量就是把这个阈值调大：先 2000，再 5000，最后 10000。</div>
+  </div>
+
+  <div class="note" style="border-left-color:var(--red);background:var(--quiz-bg)"><b class="r">常见坑</b>：写成 <code>% 100</code> 再判 <code>≤ 20</code>，实际是 <b class="r">21%</b> 不是 20%——0 到 20 共 21 个桶。讲稿的修正版是 <code>% 10000</code>、<code>bucket &lt; 2000</code>，粒度和比例才同时对上。</div>
+
+  <!-- ============ 三 ============ -->
+  <h2 id="s3">「同一时间窗口」比的是什么</h2>
+  <div class="card">
+    <p style="margin-top:0">先排除一个误解：<b>不是把同一份内容同时发给新旧两个 agent</b>。A/B 比较的是两组真实用户<b class="b">各自产生的线上指标</b>——每个用户只体验一个版本，最后比的是两组指标差。</p>
+    <p style="margin-bottom:0">「同一时间」约束的是<b class="o">环境公平</b>：促销日的高流量、模型调价、当天上线的其他需求，必须对两组<b>同时</b>发生，做差时才能互相抵消。</p>
+  </div>
+
+  <div class="diag">
+    <div class="axis"><span>第1天</span><span>第4天</span><span>第7天</span><span>第10天</span><span>第14天</span></div>
+    <div class="lanes">
+      <div class="lane"><div class="lanen">先后跑</div><div class="lanet">
+        <div class="lbar unsafe" style="left:0;width:48%">全量旧版</div>
+        <div class="lbar unsafe" style="left:52%;width:48%">全量新版</div></div></div>
+      <div class="lane"><div class="lanen">同时跑·A组</div><div class="lanet">
+        <div class="lbar safe" style="left:0;width:98%">旧版 · 约80%用户</div></div></div>
+      <div class="lane"><div class="lanen">同时跑·B组</div><div class="lanet">
+        <div class="lbar res" style="left:0;width:98%">新版 · 约20%用户</div></div></div>
+      <div class="vmark" style="left:50%"></div>
+    </div>
+    <div class="snote" style="margin-top:10px">虚线 = 促销日。先后跑时它只砸在「新版时段」，两周差值里混进促销效应；同时跑时它同时作用在 A、B 两组，做差抵消。<b>这就是「两组共享同一个时间窗口」的含义。</b></div>
+  </div>
+
+  <div class="cmp">
+    <div class="cbox bad">
+      <div class="ct r">❌ 先后跑（before / after）</div>
+      <p>旧版跑两周 → 新版跑两周，比两个时段的指标。</p>
+      <p>好处：<b>省一半流量</b>，不用新旧两版并行维护。</p>
+      <p>代价：<b class="r">无法归因</b>。促销、高峰、其他需求的变化全混进差值——「解决率高了 2%」说不清是版本的功劳还是第二周赶上促销。</p>
+    </div>
+    <div class="cbox good">
+      <div class="ct g">✅ 同时跑（并行分组）</div>
+      <p>两组用户在同一时间窗口里各自用固定版本，环境因子对两组同时生效。</p>
+      <p>代价：<b class="o">新旧两版要同时维护</b>，容量按双份流量评估；还得接受新方案只对部分用户生效的过渡期。</p>
+    </div>
+  </div>
+
+  <!-- ============ 四 ============ -->
+  <h2 id="s4">它不是「同一份内容给两个 agent」</h2>
+  <p>你描述的那种做法确实存在——同一个请求同时发给新旧两版、比对两份输出，叫<b class="cy">双跑 / 影子流量</b>。用途不同，替代不了 A/B：</p>
+  <table class="fixt">
+    <tr><th>做法</th><th>比较对象</th><th>能回答</th><th>回答不了</th></tr>
+    <tr><td>A/B 实验</td><td>两组真实用户的线上指标</td><td>版本对用户行为的影响：解决率、转人工率、成本、满意度</td><td>单次输出谁对谁错</td></tr>
+    <tr><td>双跑 / 影子</td><td>同一请求的两份输出</td><td>新旧逻辑结果是否一致、新逻辑是否正确</td><td>体验有没有变差——它没有用户</td></tr>
+  </table>
+  <div class="note">两步是衔接关系：<b class="cy">上线前</b>用双跑做新旧并行逐条比对（结果集一致性）；<b class="g">放量时</b>用 A/B 回答「成本降了、体验没变差」。双跑给不出业务收益，A/B 给不出逐条正确性。</div>
+
+  <!-- ============ 五 ============ -->
+  <h2 id="s5">三个配套的工程习惯</h2>
+  <div class="mini">
+    <div><b class="y">曝光日志记「实际生效版本」</b><br>分组算出来 ≠ 实际生效。日志是事后审计的唯一依据：哪条请求、哪个用户、哪个版本，一条都不能少。</div>
+    <div><b class="y">上线前先核对分组比例</b><br>预期 20% 实际 21.4%？先修分流实现，再看指标——比例不对说明分流有 bug，此时任何差值都不可信。</div>
+    <div><b class="y">周期与样本量提前定</b><br>「反复看直到某次显著就停」等价于在噪声里挑极值。观察窗口按指标波动和最小可检出变化提前算好。</div>
+    <div><b class="y">同一用户 ≠ 独立样本</b><br>统计按用户聚合，考虑同一用户多次请求间的相关性；把请求当独立样本会高估显著性。</div>
+  </div>
+
+  <div class="quiz">
+    <b>合上页面前，试着答一下</b>
+    <ol>
+      <li>把「实验标识」从公式里去掉，坏的是上面四条推断里的哪一条？</li>
+      <li>双跑能不能给出「转人工率没有变差」这个结论？为什么？</li>
+      <li>先后跑省一半流量，什么场景下可以接受它的代价？</li>
+    </ol>
+  </div>
+
+  <div class="bigrule">时间对两组同时发生，做差时抵消；剩下的差值才归版本</div>
+
+  <div class="quote">
+    稳定分组这件事，工程上只是哈希函数的确定性；认知上是在保护一个前提——整个实验期里，两组之间唯一的系统性差别就是你关心的那个变更。前提在，差值才有意义；前提破了，再大的样本量也只是更精确地测量噪声。
+  </div>
+
+  <div class="card" style="text-align:center;color:var(--muted);font-size:12px">
+    依据：<code>京东面试指导-原文.md</code> L788–L816（A/B 分组与指标口径）· L845–L863（追问二 / 追问三）<br>
+    分流公式为讲稿修正版（实验标识加盐、% 10000、bucket &lt; 2000）；比例与阈值为示例口径，非线上实测。<b>实现细节以真实代码为准。</b>
+  </div>
+</div>
+
+<script>
+/* 主题开关：首次跟随系统，选择写入 localStorage，刷新后保持 */
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('themeToggle');
+  var KEY = 'vl-theme';
+  function apply(mode) {
+    root.setAttribute('data-theme', mode);
+    var dark = mode === 'dark';
+    btn.textContent = dark ? '浅色' : '深色';
+    btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+  }
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  var pre = root.getAttribute('data-theme'); /* 预置主题(截图注入)优先于系统偏好 */
+  var initial = saved || pre || ((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
+  apply(initial);
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    apply(next);
+    try { localStorage.setItem(KEY, next); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>
