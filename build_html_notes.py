@@ -125,6 +125,53 @@ def _load_overrides() -> dict:
     return data if isinstance(data, dict) else {}
 
 
+# ── 加密图文笔记（vault 里的 locked 条目）────────────────────────────────
+# 这些笔记的正文是密文，构建时拿不到、也不该拿到明文。这里只从 vault/enc.js
+# 的公开元数据（标题/日期/分类/摘要/标签）生成卡片，点开跳到 entry.html?id=…
+# 再输口令。所以卡片有锁标记、没有 iframe 缩略。
+
+_SECRET = re.compile(r"window\.SECRET_NOTES\s*=\s*(\{.*\})", re.S)
+
+
+def _load_vault_html_notes() -> list[dict]:
+    path = ROOT / "vault" / "enc.js"
+    if not path.is_file():
+        return []
+    try:
+        raw = path.read_text(encoding="utf-8", errors="ignore")
+    except OSError as exc:
+        print(f"vault/enc.js 读不了，已忽略加密笔记：{exc}")
+        return []
+    m = _SECRET.search(raw)
+    if not m:
+        print("vault/enc.js 里没找到 window.SECRET_NOTES，已忽略加密笔记")
+        return []
+    try:
+        data = json.loads(m.group(1))
+    except ValueError as exc:
+        print(f"vault/enc.js 的元数据解析失败，已忽略加密笔记：{exc}")
+        return []
+
+    items = []
+    for note in data.get("meta") or []:
+        # 只收「正文是整份 HTML」的那些；markdown 笔记留在文字笔记库，不重复出现
+        if note.get("format") != "html":
+            continue
+        if not note.get("id"):
+            continue
+        items.append({
+            "file": "",
+            "id": note["id"],
+            "locked": True,
+            "title": note.get("title") or note["id"],
+            "category": note.get("category") or DEFAULT_CATEGORY,
+            "date": note.get("date") or "",
+            "desc": note.get("summary") or "",
+            "tags": note.get("tags") or [],
+        })
+    return items
+
+
 def build_html_notes() -> list[dict]:
     overrides = _load_overrides()
     use_git = _git_usable()
@@ -141,19 +188,25 @@ def build_html_notes() -> list[dict]:
             for key in ("title", "category", "desc", "date", "tags"):
                 if patch.get(key):
                     item[key] = patch[key]
-    items.sort(key=lambda e: (e["date"], e["file"]), reverse=True)
+    items.extend(_load_vault_html_notes())
+    items.sort(key=lambda e: (e["date"], e.get("file") or e.get("id") or ""), reverse=True)
 
     target = ROOT / "html-notes.js"
     body = json.dumps(items, ensure_ascii=False, indent=2)
     target.write_text(
         "// Generated from root *.html by build-html-notes.py; do not edit by hand.\n"
         "// 每篇图文页可在自己的 <head> 里声明 meta name=\"note-*\"，构建时抓取。\n"
+        "// 末尾那些 locked:true 的是 vault 里的加密图文笔记，只带元数据、点开要口令。\n"
         f"window.HTML_NOTES = {body};\n",
         encoding="utf-8",
     )
-    print(f"html-notes.js: {len(items)} 篇图文页")
+    open_items = [x for x in items if not x.get("locked")]
+    locked_items = [x for x in items if x.get("locked")]
+    print(f"html-notes.js: {len(items)} 篇图文页（公开 {len(open_items)} + 加密 {len(locked_items)}）")
     for item in items:
-        print(f"  - {item['date']}  {item['category']:<6}  {item['file']}")
+        mark = "[锁定]" if item.get("locked") else "      "
+        where = item.get("file") or item.get("id")
+        print(f"  {mark} {item['date']}  {item['category']:<6}  {where}")
     return items
 
 

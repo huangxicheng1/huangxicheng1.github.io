@@ -46,6 +46,9 @@ export function parseNote(file, root) {
 
   return {
     id: relative(root, file).replace(NOTE_EXT, "").split(/[\\/]/).join("/"),
+    // 正文是整份 HTML 还是 markdown：决定前端用 iframe 还是 markdown() 渲染，
+    // 也让「图文笔记」页知道哪些加密条目要收进卡片墙。
+    format: /\.html$/i.test(file) ? "html" : "markdown",
     title: fields.title,
     date: fields.date,
     type,

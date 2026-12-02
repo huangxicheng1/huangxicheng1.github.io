@@ -90,8 +90,8 @@ function main() {
 
   // 2) 笔记库用的条目索引：只公开标题/日期/摘要，正文单独成文件、点开才加载
   const shared = notes.filter(note => note.visibility !== "vault");
-  const meta = shared.map(({ id, title, date, type, category, summary, tags, review }) =>
-    ({ id, title, date, type, category, summary, tags, review }));
+  const meta = shared.map(({ id, title, date, type, category, summary, tags, review, format }) =>
+    ({ id, title, date, type, category, summary, tags, review, ...(format === "html" ? { format } : {}) }));
   if (existsSync(ENC_DIR)) rmSync(ENC_DIR, { recursive: true, force: true });
   mkdirSync(ENC_DIR, { recursive: true });
   const files = {};

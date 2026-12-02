@@ -9,9 +9,9 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=3">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-  <link rel="stylesheet" href="./archive.css?v=6">
+  <link rel="stylesheet" href="./archive.css?v=7">
   <script defer src="./html-notes.js"></script>
-  <script defer src="./app.js?v=4"></script>
+  <script defer src="./app.js?v=5"></script>
   <style>
     /* ── 图文笔记库：卡片网格 ──────────────────────────────────
        卡片颜色走两套自定义变量：默认（浅色）用纸感浅卡，
@@ -90,6 +90,20 @@
     .hn-thumb iframe.ready { opacity:1; }
     .hn-thumb::after { content:""; position:absolute; inset:0; pointer-events:none;
       background:linear-gradient(to bottom, transparent 64%, rgba(10,11,13,.42)); }
+
+    /* 加密条目：没有明文可缩略，换成一片封条 */
+    .hn-thumb-locked { display:grid; place-items:center; border-style:dashed;
+      background-image:repeating-linear-gradient(45deg,
+        transparent 0 7px, var(--c-line-soft) 7px 8px); }
+    .hn-thumb-locked::after { background:none; }
+    .hn-seal { display:grid; justify-items:center; gap:7px; text-align:center; padding:16px; }
+    .hn-seal-ico { display:grid; place-items:center; width:42px; height:42px; border-radius:50%;
+      border:1px solid var(--c-line); background:var(--c-bg); }
+    .hn-seal-ico svg { width:19px; height:19px; stroke:var(--c-accent); fill:none; stroke-width:1.7; }
+    .hn-seal b { font-family:var(--zh); font-size:13px; letter-spacing:.08em; color:var(--c-ink); }
+    .hn-seal span { font-family:var(--mono); font-size:10px; letter-spacing:.1em; color:var(--c-muted); }
+    .hn-card.is-locked .hn-ico { background:var(--c-chip); }
+    .hn-card.is-locked .hn-ico svg { stroke:var(--c-accent); }
 
     .hn-body { padding:14px 16px 4px; }
     .hn-kicker { display:flex; align-items:center; gap:7px; font-family:var(--mono);
@@ -242,6 +256,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const ICON_COPY = '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="1.6"/><path d="M5 15V5.5A1.5 1.5 0 0 1 6.5 4H15"/></svg>';
   const ICON_EDIT = '<svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
   const ICON_OPEN = '<svg viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M19 14v5.5A1.5 1.5 0 0 1 17.5 21H5.5A1.5 1.5 0 0 1 4 19.5v-12A1.5 1.5 0 0 1 5.5 6H11"/></svg>';
+  const ICON_LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="1.8"/><path d="M8.5 10.5V7.6a3.5 3.5 0 0 1 7 0v2.9"/><circle cx="12" cy="15.5" r="1.3"/></svg>';
 
   let toastTimer;
   function showToast(msg) {
@@ -266,11 +281,12 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function card(item) {
-    const wrap = el('article', 'hn-card');
+    const locked = !!item.locked;
+    const wrap = el('article', 'hn-card' + (locked ? ' is-locked' : ''));
     wrap.dataset.cat = item.category || '未分类';
 
     const head = el('div', 'hn-head');
-    const ico = el('span', 'hn-ico'); ico.innerHTML = ICON_DOC;
+    const ico = el('span', 'hn-ico'); ico.innerHTML = locked ? ICON_LOCK : ICON_DOC;
     head.append(ico, el('strong', '', item.title));
     if (item.date) {
       const d = el('time', '', item.date.replace(/-/g, '.'));
@@ -278,18 +294,30 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     wrap.append(head);
 
+    // 加密条目没有明文可缩略，跳到阅读器去解锁；公开条目直接新标签打开原页
+    const href = locked ? './entry.html?id=' + encodeURIComponent(item.id) : './' + item.file;
     const open = el('a', 'hn-open');
-    open.href = './' + item.file; open.target = '_blank'; open.rel = 'noopener';
-    const thumb = el('div', 'hn-thumb');
-    const frame = el('iframe');
-    frame.src = './' + item.file; frame.loading = 'lazy'; frame.scrolling = 'no';
-    frame.tabIndex = -1; frame.setAttribute('aria-hidden', 'true');
-    frame.addEventListener('load', () => { frame.classList.add('ready'); fitThumb(wrap); });
-    thumb.append(frame);
+    open.href = href; open.target = '_blank'; open.rel = 'noopener';
+
+    let thumb;
+    if (locked) {
+      thumb = el('div', 'hn-thumb hn-thumb-locked');
+      const seal = el('div', 'hn-seal');
+      const bi = el('span', 'hn-seal-ico'); bi.innerHTML = ICON_LOCK;
+      seal.append(bi, el('b', '', '加密档案'), el('span', '', '需要口令才能解开'));
+      thumb.append(seal);
+    } else {
+      thumb = el('div', 'hn-thumb');
+      const frame = el('iframe');
+      frame.src = './' + item.file; frame.loading = 'lazy'; frame.scrolling = 'no';
+      frame.tabIndex = -1; frame.setAttribute('aria-hidden', 'true');
+      frame.addEventListener('load', () => { frame.classList.add('ready'); fitThumb(wrap); });
+      thumb.append(frame);
+    }
 
     const body = el('div', 'hn-body');
     const kicker = el('div', 'hn-kicker');
-    kicker.append(el('i'), el('span', '', item.category || '未分类'));
+    kicker.append(el('i'), el('span', '', (item.category || '未分类') + (locked ? ' · 加密' : '')));
     body.append(kicker, el('h3', '', item.title));
     if (item.desc) body.append(el('p', '', item.desc));
     if (item.tags && item.tags.length) {
@@ -301,22 +329,28 @@ document.addEventListener('DOMContentLoaded', function () {
     wrap.append(open);
 
     const foot = el('div', 'hn-foot');
-    foot.append(el('span', 'manage', '你可管理'));
+    foot.append(el('span', 'manage', locked ? '需要口令' : '你可管理'));
     const acts = el('div', 'hn-actions');
     const copyBtn = el('button', 'hn-act'); copyBtn.type = 'button';
     copyBtn.title = '复制链接'; copyBtn.setAttribute('aria-label', '复制链接');
     copyBtn.innerHTML = ICON_COPY;
     copyBtn.addEventListener('click', e => {
       e.preventDefault(); e.stopPropagation();
-      copy(new URL('./' + item.file, location.href).href);
+      copy(new URL(href, location.href).href);
     });
-    const edit = el('a', 'hn-act'); edit.href = REPO + '/edit/main/' + item.file;
-    edit.target = '_blank'; edit.rel = 'noopener'; edit.title = '在 GitHub 编辑';
-    edit.setAttribute('aria-label', '在 GitHub 编辑'); edit.innerHTML = ICON_EDIT;
-    const go = el('a', 'hn-act'); go.href = './' + item.file;
-    go.target = '_blank'; go.rel = 'noopener'; go.title = '新标签打开';
-    go.setAttribute('aria-label', '新标签打开'); go.innerHTML = ICON_OPEN;
-    acts.append(copyBtn, edit, go);
+    acts.append(copyBtn);
+    // 加密笔记的明文只在本机 _private/，没有 GitHub 上的文件可编辑
+    if (!locked) {
+      const edit = el('a', 'hn-act'); edit.href = REPO + '/edit/main/' + item.file;
+      edit.target = '_blank'; edit.rel = 'noopener'; edit.title = '在 GitHub 编辑';
+      edit.setAttribute('aria-label', '在 GitHub 编辑'); edit.innerHTML = ICON_EDIT;
+      acts.append(edit);
+    }
+    const go = el('a', 'hn-act'); go.href = href;
+    go.target = '_blank'; go.rel = 'noopener';
+    go.title = locked ? '去解锁' : '新标签打开';
+    go.setAttribute('aria-label', go.title); go.innerHTML = ICON_OPEN;
+    acts.append(go);
     foot.append(acts);
     wrap.append(foot);
     return wrap;

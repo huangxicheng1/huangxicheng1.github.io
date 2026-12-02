@@ -114,7 +114,9 @@ export function addNotes(root, password, wantedId) {
 
     const meta = {
       id: note.id, title: note.title, date: note.date, type: note.type,
-      category: note.category, summary: note.summary, tags: note.tags, review: note.review
+      category: note.category, summary: note.summary, tags: note.tags, review: note.review,
+      // markdown 是默认值就不写进 meta，省得老条目和新的看起来不一样
+      ...(note.format === "html" ? { format: "html" } : {})
     };
     const at = secret.meta.findIndex(m => m.id === note.id);
     if (at >= 0) secret.meta[at] = meta; else secret.meta.push(meta);
