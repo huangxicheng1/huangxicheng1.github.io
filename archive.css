@@ -422,6 +422,12 @@ body.light .category-card.active { border-color: var(--orange); }
 }
 .markdown-body hr { border: 0; height: 1px; background: var(--hair); margin: 28px 0; }
 .markdown-body img { display: block; max-width: 100%; height: auto; margin: 18px 0; border: 1px solid var(--hair); }
+/* 加密笔记里整份 HTML 当正文的那种（可视化页）：iframe 自己带样式，外面的正文框让位。 */
+.html-doc { margin: 24px 0 8px; }
+.html-doc-frame {
+  display: block; width: 100%; min-height: 560px;
+  border: 1px solid var(--hair); background: transparent;
+}
 .md-highlight { background: linear-gradient(transparent 55%, rgba(255, 117, 0, .35) 55%); color: var(--ink); }
 .md-code { margin: 20px 0; border: 1px solid var(--hair); background: var(--code-bg); }
 .md-code-head {

@@ -528,10 +528,43 @@
       }
     }
   }
+  /** 整份 HTML 当正文的加密笔记（可视化页那种）：认一下开头是不是 HTML 文档。 */
+  function looksLikeHtmlDoc(text) { return /^\s*<!doctype\s+html|^\s*<html[\s>]/i.test(text); }
+  /**
+   * 把解出来的整份 HTML 塞进 iframe.srcdoc 渲染，保住它自己的样式与交互。
+   * 这些正文都是自己写的笔记、并且已经在本地解过密，所以放开 same-origin
+   * 只为了能读到文档高度做自适应；代价是 iframe 里的脚本能碰到本站 DOM。
+   */
+  function paintHtmlDoc(host, doc) {
+    host.replaceChildren();
+    const shell = el('div', 'html-doc');
+    const frame = document.createElement('iframe');
+    frame.className = 'html-doc-frame';
+    frame.setAttribute('title', '可视化正文');
+    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+    const fit = () => {
+      try {
+        const root = frame.contentDocument && frame.contentDocument.documentElement;
+        if (root) frame.style.height = Math.max(560, root.scrollHeight + 8) + 'px';
+      } catch { /* 读不到就退回默认高度。 */ }
+    };
+    frame.addEventListener('load', () => {
+      fit();
+      try { new ResizeObserver(fit).observe(frame.contentDocument.documentElement); } catch { /* 老浏览器没有就算了。 */ }
+      try { frame.contentWindow.addEventListener('resize', fit); } catch { /* 同上。 */ }
+    });
+    frame.srcdoc = doc;
+    shell.append(frame);
+    host.append(shell);
+  }
   /** 加密笔记的阅读页：已解锁就直接渲染，否则先要口令。 */
   function openSecretEntry(entry) {
     const host = $('#articleBody');
-    const paint = content => { host.innerHTML = markdown(content); renderMermaid(host); };
+    const paint = content => {
+      if (looksLikeHtmlDoc(content)) { paintHtmlDoc(host, content); return; }
+      host.innerHTML = markdown(content);
+      renderMermaid(host);
+    };
     if (!window.SecretNotes) { host.textContent = '这篇加密档案需要在站内页面里打开。'; return; }
 
     window.SecretNotes.content(entry.id).then(content => {

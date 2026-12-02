@@ -2,13 +2,16 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
+/** 笔记源文件：.md 是普通正文，.html 是整份 HTML 当正文（可视化页那种）。 */
+const NOTE_EXT = /\.(md|html)$/i;
+
 export function walkMarkdown(dir) {
   if (!existsSync(dir)) return [];
   const out = [];
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
     if (statSync(full).isDirectory()) out.push(...walkMarkdown(full));
-    else if (name.toLowerCase().endsWith(".md")) out.push(full);
+    else if (NOTE_EXT.test(name)) out.push(full);
   }
   return out.sort();
 }
@@ -42,7 +45,7 @@ export function parseNote(file, root) {
   if (!["locked", "vault"].includes(visibility)) throw new Error(`${where}: visibility 只能是 locked（进笔记库）或 vault（只在封存室）`);
 
   return {
-    id: relative(root, file).replace(/\.md$/i, "").split(/[\\/]/).join("/"),
+    id: relative(root, file).replace(NOTE_EXT, "").split(/[\\/]/).join("/"),
     title: fields.title,
     date: fields.date,
     type,
