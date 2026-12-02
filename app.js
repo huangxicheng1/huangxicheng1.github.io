@@ -222,7 +222,8 @@
     }
     body.append(meta);
     if (entry.type === 'note') body.append(el('div', 'category-line', entry.category || '未分类'));
-    body.append(el('h3', '', entry.title), el('p', '', entry.summary || ''));
+    body.append(el('h3', '', entry.title));
+    if (entry.summary) body.append(el('p', '', entry.summary));
     const arrow = el('span', 'arrow', '↗'); arrow.setAttribute('aria-hidden', 'true');
     card.append(body, arrow);
     return card;
