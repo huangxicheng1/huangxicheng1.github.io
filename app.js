@@ -546,10 +546,19 @@
     frame.className = 'html-doc-frame';
     frame.setAttribute('title', '可视化正文');
     frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+    /* 只量 body：documentElement.scrollHeight 永远不小于 iframe 自身高度，
+     * 拿它回写高度会形成「量一次涨一点」的反馈环。 */
+    const measure = () => {
+      const d = frame.contentDocument;
+      if (!d) return 0;
+      if (!d.body) return (d.documentElement && d.documentElement.scrollHeight) || 0;
+      return Math.max(d.body.scrollHeight, Math.ceil(d.body.getBoundingClientRect().height));
+    };
     const fit = () => {
       try {
-        const root = frame.contentDocument && frame.contentDocument.documentElement;
-        if (root) frame.style.height = Math.max(560, root.scrollHeight + 8) + 'px';
+        const height = Math.max(560, measure() + 8);
+        if (Math.abs((parseFloat(frame.style.height) || 0) - height) <= 8) return;
+        frame.style.height = height + 'px';
       } catch { /* 读不到就退回默认高度。 */ }
     };
     frame.addEventListener('load', () => {

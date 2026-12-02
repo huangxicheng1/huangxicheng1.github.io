@@ -13,6 +13,7 @@
     /* 加密可视化笔记的独立阅读页：不套站点页头，解封后整页就是文章自己的样子。 */
     body.reading { margin: 0; padding: 0; min-height: 100vh; }
 
+    /* 撑满一屏、由文档自己滚：页面里的 sticky 导航会吸顶，页内锚点也照常跳。 */
     #readDoc { display: block; width: 100%; height: 100vh; border: 0; background: transparent; }
     #readDoc[hidden] { display: none; }
 
@@ -33,6 +34,6 @@
 
 <script defer src="./vault/enc.js"></script>
 <script defer src="./vault/secret.js"></script>
-<script defer src="./read.js?v=1"></script>
+<script defer src="./read.js?v=3"></script>
 </body>
 </html>

@@ -25,20 +25,39 @@
 
   function isHtmlDoc(text) { return /^\s*<!doctype\s+html|^\s*<html[\s>]/i.test(text); }
 
-  /* 让 iframe 长到正文那么高，整页由外层文档滚动 —— 观感和直接用浏览器打开那份 HTML 一致。 */
-  function fit(frame) {
-    try {
-      const root = frame.contentDocument && frame.contentDocument.documentElement;
-      if (root) frame.style.height = Math.max(400, root.scrollHeight + 4) + 'px';
-    } catch { /* 读不到就退回一屏高。 */ }
+  /* srcdoc 里的文档没有真实地址，直接让它跳 #锚点会把这个文档整个换掉（正文消失）。
+   * 所以锚点自己处理：拦截点击，用 scrollIntoView 滚动 —— 页面自带的 scroll-margin-top
+   * 会照常生效，吸顶导航不会盖住标题。 */
+  function jumpTo(hash, updateOuter) {
+    const anchor = (hash || '').replace(/^#/, '');
+    if (!anchor) return;
+    let target = null;
+    try { target = doc.contentDocument.getElementById(decodeURIComponent(anchor)); } catch { /* 编码异常就当没找到。 */ }
+    if (!target) return;
+    target.scrollIntoView({ block: 'start', inline: 'nearest' });
+    if (updateOuter) {
+      try { history.replaceState(null, '', '#' + anchor); } catch { /* 有些环境不允许改历史，忽略。 */ }
+    }
+  }
+
+  function wireAnchors() {
+    let inner;
+    try { inner = doc.contentDocument; } catch { return; }
+    if (!inner) return;
+
+    inner.addEventListener('click', event => {
+      const link = event.target && event.target.closest ? event.target.closest('a[href^="#"]') : null;
+      if (!link) return;
+      const hash = link.getAttribute('href');
+      if (!hash || hash === '#') return;
+      event.preventDefault();
+      jumpTo(hash, true);
+    });
+
+    if (location.hash) jumpTo(location.hash, false);
   }
 
   function paint(text) {
-    doc.addEventListener('load', () => {
-      fit(doc);
-      try { new ResizeObserver(() => fit(doc)).observe(doc.contentDocument.documentElement); } catch { /* 老浏览器没有就算了。 */ }
-      try { doc.contentWindow.addEventListener('resize', () => fit(doc)); } catch { /* 同上。 */ }
-    });
     doc.srcdoc = text;
     show(doc);
   }
@@ -56,7 +75,7 @@
     title.textContent = '这篇的正文是加密的';
     const lede = document.createElement('p');
     lede.className = 'lock-lede';
-    lede.textContent = '输入口令解开这一页。解密全部在你本机浏览器里完成，密钥不落地也不上传。';
+    lede.textContent = '输入口令解开这一页。解密全部在你本机浏览器完成，密钥不落地也不上传。';
 
     const form = document.createElement('form');
     form.className = 'lock-form';
@@ -121,6 +140,9 @@
       paint(text);
     });
   }
+
+  doc.addEventListener('load', wireAnchors);
+  window.addEventListener('hashchange', () => jumpTo(location.hash, false));
 
   // 脚本是 defer，DOM 已就绪；SecretNotes 也在前面 deferred 加载，这里已可用。
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
