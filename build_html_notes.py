@@ -11,9 +11,14 @@
 数据来源优先级：
   title    <meta name="note-title">   > 正文 <h1>   > <title> 第一段   > 文件名
   category <meta name="note-category">（没写就归到「图文笔记」）
+  series   <meta name="note-series">  > 按文件名/标签猜（猜不准就在 meta.json 里覆盖）
   desc     <meta name="description">  > 正文第一段 <p>
   tags     <meta name="note-tags">    逗号分隔
   date     <meta name="note-date">    > git 最后一次提交日期   > 文件修改时间
+
+category 说的是「这是什么类型的页」（面试 / 工程 / 云原生），
+series 说的是「这页在讲哪摊事」（京东实习 / MiniMax / Harness）；
+卡片墙按 series 分区块摆，category 只用来做筛选条。
 """
 from __future__ import annotations
 
@@ -31,6 +36,8 @@ EXCLUDE = {
 }
 
 DEFAULT_CATEGORY = "图文笔记"
+# 没写系列就落到这个块里，免得卡片墙出现「空标题」的区块
+DEFAULT_SERIES = "独立页面"
 
 _TAG = re.compile(r"<[^>]+>")
 _H1 = re.compile(r"<h1[^>]*>(.*?)</h1>", re.S | re.I)
@@ -87,6 +94,29 @@ def _git_usable() -> bool:
     return out == "false"
 
 
+def _series_of(*parts) -> str:
+    """猜这篇属于哪个系列。
+
+    系列是「这页在讲哪摊事」——同一个项目/一条主线下的几页放一起看才有意义，
+    和 category（面试 / 工程 / 云原生）那个「这是什么类型的页」是两个维度。
+    猜不准也没关系：html-notes.meta.json 里的 series 优先级更高，按文件名覆盖即可。
+    """
+    hay = " ".join(str(p or "") for p in parts).lower()
+    rules = (
+        ("京东实习", ("京东", "jd-", "jd_")),
+        ("MiniMax", ("minimax",)),
+        ("Harness", ("harness",)),
+        ("云原生", ("k8s", "kubernetes", "pod", "容器", "云原生", "沙箱", "microvm")),
+        ("RAG", ("rag", "检索")),
+        ("Claude Code", ("claude",)),
+        ("Agent", ("agent",)),
+    )
+    for name, keys in rules:
+        if any(k in hay for k in keys):
+            return name
+    return DEFAULT_SERIES
+
+
 def _entry(path: Path, use_git: bool) -> dict:
     html = path.read_text(encoding="utf-8", errors="ignore")
 
@@ -107,6 +137,9 @@ def _entry(path: Path, use_git: bool) -> dict:
         date = time.strftime("%Y-%m-%d", time.localtime(path.stat().st_mtime))
 
     entry = {"file": path.name, "title": title, "category": category, "date": date, "desc": desc}
+    series = _first(html, [_meta("note-series")]) or _series_of(path.name, title, tags)
+    if series:
+        entry["series"] = series
     if tags:
         entry["tags"] = tags
     return entry
@@ -165,6 +198,9 @@ def _load_vault_html_notes() -> list[dict]:
             "locked": True,
             "title": note.get("title") or note["id"],
             "category": note.get("category") or DEFAULT_CATEGORY,
+            "series": note.get("series") or _series_of(
+                note["id"], note.get("title"), note.get("tags") or []
+            ),
             "date": note.get("date") or "",
             "desc": note.get("summary") or "",
             "tags": note.get("tags") or [],
@@ -185,11 +221,13 @@ def build_html_notes() -> list[dict]:
     for item in items:
         patch = overrides.get(item["file"])
         if isinstance(patch, dict):
-            for key in ("title", "category", "desc", "date", "tags"):
+            for key in ("title", "category", "desc", "date", "tags", "series"):
                 if patch.get(key):
                     item[key] = patch[key]
     items.extend(_load_vault_html_notes())
-    items.sort(key=lambda e: (e["date"], e.get("file") or e.get("id") or ""), reverse=True)
+    # 桶按系列聚，桶内按日期新到旧；系列之间的先后由 html-notes.html 里的
+    # SERIES_ORDER 决定，这里只要保证同系列的条目挨在一起、桶内有序即可。
+    items.sort(key=lambda e: (e.get("series") or DEFAULT_SERIES, e["date"], e.get("file") or e.get("id") or ""))
 
     target = ROOT / "html-notes.js"
     body = json.dumps(items, ensure_ascii=False, indent=2)
@@ -203,10 +241,15 @@ def build_html_notes() -> list[dict]:
     open_items = [x for x in items if not x.get("locked")]
     locked_items = [x for x in items if x.get("locked")]
     print(f"html-notes.js: {len(items)} 篇图文页（公开 {len(open_items)} + 加密 {len(locked_items)}）")
+    series_count: dict[str, int] = {}
+    for item in items:
+        name = item.get("series") or DEFAULT_SERIES
+        series_count[name] = series_count.get(name, 0) + 1
+    print("  系列：" + "、".join(f"{k} {v}" for k, v in series_count.items()))
     for item in items:
         mark = "[锁定]" if item.get("locked") else "      "
         where = item.get("file") or item.get("id")
-        print(f"  {mark} {item['date']}  {item['category']:<6}  {where}")
+        print(f"  {mark} {item['date']}  {item.get('series') or DEFAULT_SERIES:<8}  {item['category']:<6}  {where}")
     return items
 
 

@@ -40,6 +40,20 @@
     .hn-grid { display:grid; gap:26px;
       grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); align-items:stretch; }
 
+    /* ── 系列区块：一摊事一组，组内再排卡片 ── */
+    .hn-secs { display:flex; flex-direction:column; gap:44px; }
+    .hn-sec-head { display:flex; align-items:baseline; gap:12px;
+      padding:0 0 10px; margin-bottom:20px; border-bottom:1px solid var(--hair); }
+    .hn-sec-title { font-family:var(--zh); font-size:15.5px; font-weight:700;
+      letter-spacing:.06em; color:var(--ink); }
+    .hn-sec-title::before { content:""; display:inline-block; width:7px; height:7px;
+      margin-right:9px; background:var(--orange); vertical-align:middle; }
+    .hn-sec-en { font-family:var(--mono); font-size:9px; letter-spacing:.26em;
+      color:var(--muted); text-transform:uppercase; }
+    .hn-sec-count { margin-left:auto; font-family:var(--mono); font-size:10.5px;
+      letter-spacing:.1em; color:var(--muted); }
+    .hn-sec .hn-grid { gap:22px; }
+
     /* ── 卡片本体 ── */
     .hn-card {
       --c-bg: var(--panel);
@@ -210,7 +224,7 @@
       <span class="hn-count" id="hnCount"></span>
     </div>
 
-    <div class="hn-grid" id="hnGrid"></div>
+    <div class="hn-secs" id="hnSecs"></div>
     <p class="hn-empty" id="hnEmpty" hidden>这个分类还没有图文页。</p>
 
     <div class="bottom-navigation">
@@ -238,11 +252,26 @@
 document.addEventListener('DOMContentLoaded', function () {
   const REPO = 'https://github.com/huangxicheng1/huangxicheng1.github.io';
   const list = Array.isArray(window.HTML_NOTES) ? window.HTML_NOTES.slice() : [];
-  const grid = document.getElementById('hnGrid');
+  const secs = document.getElementById('hnSecs');
   const chips = document.getElementById('hnChips');
   const count = document.getElementById('hnCount');
   const empty = document.getElementById('hnEmpty');
   const toast = document.getElementById('hnToast');
+
+  // 区块顺序：按这条主线「该先看哪个」排，没列到的排在后面按名字排。
+  const SERIES_ORDER = ['京东实习', 'Harness', 'MiniMax', '云原生', 'RAG', 'Claude Code', 'Agent', '独立页面'];
+  // 区块标题下面那行小字，纯装饰，没收进表里的就不显示。
+  const SERIES_EN = {
+    '京东实习': 'JD INTERNSHIP',
+    'Harness': 'HARNESS ENGINEERING',
+    'MiniMax': 'MINIMAX',
+    '云原生': 'CLOUD NATIVE',
+    'RAG': 'RETRIEVAL',
+    'Claude Code': 'CLAUDE CODE',
+    'Agent': 'AGENT SYSTEMS',
+    '独立页面': 'STANDALONE'
+  };
+  const seriesOf = x => x.series || '独立页面';
 
   const state = { cat: '全部' };
 
@@ -372,10 +401,43 @@ document.addEventListener('DOMContentLoaded', function () {
     const shown = list
       .filter(x => state.cat === '全部' || (x.category || '未分类') === state.cat)
       .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    grid.replaceChildren();
-    shown.forEach(x => grid.append(card(x)));
+
+    // 先按系列聚桶，桶内保持日期新到旧
+    const buckets = new Map();
+    shown.forEach(x => {
+      const key = seriesOf(x);
+      if (!buckets.has(key)) buckets.set(key, []);
+      buckets.get(key).push(x);
+    });
+    const rank = name => {
+      const i = SERIES_ORDER.indexOf(name);
+      return i < 0 ? SERIES_ORDER.length : i;
+    };
+    const names = [...buckets.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+
+    secs.replaceChildren();
+    names.forEach(name => {
+      const items = buckets.get(name);
+      const sec = el('section', 'hn-sec');
+      sec.dataset.series = name;
+
+      const head = el('div', 'hn-sec-head');
+      head.append(el('span', 'hn-sec-title', name));
+      if (SERIES_EN[name]) head.append(el('span', 'hn-sec-en', SERIES_EN[name]));
+      head.append(el('span', 'hn-sec-count', items.length + ' 篇'));
+      sec.append(head);
+
+      const grid = el('div', 'hn-grid');
+      items.forEach(x => grid.append(card(x)));
+      sec.append(grid);
+      secs.append(sec);
+    });
+
     count.textContent = shown.length + ' / ' + list.length + ' 篇';
     empty.hidden = shown.length > 0;
+    empty.textContent = state.cat === '全部'
+      ? '这里还没有图文页。'
+      : '「' + state.cat + '」这个分类还没有图文页。';
     requestAnimationFrame(fitAll);
   }
 

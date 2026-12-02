@@ -1,26 +1,32 @@
 {
   "k8s-pod-minimal-unit.html": {
     "category": "云原生",
+    "series": "云原生",
     "tags": ["k8s", "pod", "调度"]
   },
   "harness-context-budget.html": {
     "category": "Agent",
+    "series": "Harness",
     "tags": ["harness", "上下文"]
   },
   "rag-three-approaches.html": {
     "category": "Agent",
+    "series": "RAG",
     "tags": ["rag", "检索"]
   },
   "claude-code-error-routing.html": {
     "category": "工程",
+    "series": "Claude Code",
     "tags": ["claude-code", "错误处理"]
   },
   "openmanus-vs-claude-code.html": {
     "category": "Agent",
+    "series": "Agent",
     "tags": ["agent", "架构"]
   },
   "ab-test-same-group.html": {
     "category": "工程",
+    "series": "京东实习",
     "tags": ["a/b", "实验", "分桶"]
   }
 }
