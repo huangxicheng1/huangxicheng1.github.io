@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e9e6e0">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=3">
+  <title>阅读 · Isaac’s life</title>
+  <link rel="stylesheet" href="./archive.css?v=7">
+  <link rel="stylesheet" href="./vault/secret.css">
+  <style>
+    /* 加密可视化笔记的独立阅读页：不套站点页头，解封后整页就是文章自己的样子。 */
+    body.reading { margin: 0; padding: 0; min-height: 100vh; }
+
+    #readDoc { display: block; width: 100%; height: 100vh; border: 0; background: transparent; }
+    #readDoc[hidden] { display: none; }
+
+    #readLock { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 48px 20px; }
+    #readLock[hidden] { display: none; }
+    #readLock .lock-panel { width: 100%; }
+
+    #readNote { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 48px 20px; text-align: center; color: var(--ink-soft); font-size: 13px; line-height: 2; }
+    #readNote[hidden] { display: none; }
+  </style>
+</head>
+<body class="reading">
+
+<iframe id="readDoc" hidden title="正文"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+<div id="readLock" hidden></div>
+<div id="readNote" hidden></div>
+
+<script defer src="./vault/enc.js"></script>
+<script defer src="./vault/secret.js"></script>
+<script defer src="./read.js?v=1"></script>
+</body>
+</html>

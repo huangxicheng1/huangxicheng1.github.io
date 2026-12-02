@@ -42,6 +42,7 @@ jobs:
           mkdir -p dist
           cp -r *.html archive.css manifest.webmanifest icons \
                 favicon.svg splash.css splash.js app.js entries.js html-notes.js \
+                read.js \
                 annotate.css annotate.js toc.css toc.js edit.css edit.js \
                 assets annotations dog.gif dog-still.png logo.png \
                 favicon.ico apple-touch-icon.png games portal.css portal.js \

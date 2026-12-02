@@ -43,7 +43,11 @@
     return new Intl.DateTimeFormat('zh-CN', {year:'numeric', month:'long', day:'numeric'}).format(dateOf(key));
   }
   function itemsOn(key) { return byDay.get(key) || []; }
-  function entryUrl(entry) { return `./entry.html?id=${encodeURIComponent(entry.id)}`; }
+  function entryUrl(entry) {
+    // 整份 HTML 当正文的加密笔记走独立阅读页，其余走手册式阅读页。
+    const base = entry && entry.secret && entry.format === 'html' ? './read.html' : './entry.html';
+    return `${base}?id=${encodeURIComponent(entry.id)}`;
+  }
   function el(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -625,6 +629,12 @@
       $('#articleSummary').textContent = '这篇记录可能已更名或尚未发布。可以从日历或分类笔记重新寻找。';
       $('#articleBody').textContent = '';
       document.title = '找不到记录 · Isaac’s life';
+      return;
+    }
+    // 整份 HTML 当正文的加密笔记，统一走不带站点页头的独立阅读页；
+    // 这样卡片墙、分类笔记、日历点进来看到的都是同一个样子。
+    if (entry.secret && entry.format === 'html') {
+      location.replace('./read.html?id=' + encodeURIComponent(entry.id));
       return;
     }
     $('#articleKind').textContent = entry.type === 'note' ? `${entry.category || '未分类'} · 学习笔记` : '生活记录 · 写给日子的信';

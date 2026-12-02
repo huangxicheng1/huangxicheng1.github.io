@@ -323,8 +323,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     wrap.append(head);
 
-    // 加密条目没有明文可缩略，跳到阅读器去解锁；公开条目直接新标签打开原页
-    const href = locked ? './entry.html?id=' + encodeURIComponent(item.id) : './' + item.file;
+    // 加密条目没有明文可缩略，跳到独立阅读页去解锁（解封后整页就是文章自己的样子）；
+    // 公开条目直接新标签打开原页 —— 两者观感一致，都不套站点页头。
+    const href = locked ? './read.html?id=' + encodeURIComponent(item.id) : './' + item.file;
     const open = el('a', 'hn-open');
     open.href = href; open.target = '_blank'; open.rel = 'noopener';
 
