@@ -24,16 +24,28 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          # build_html_notes.py 用每篇图文页的最后一提交日期当笔记日期；
+          # 浅克隆下 git log 只能看到 tip，所有笔记会变成同一天（= 发布日）。
+          fetch-depth: 0
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Build public content index
         run: python build.py
+      # 白名单发布：只把公开文件拷进 dist/。
+      # 根目录的 *.html 用通配符整体复制——html-notes.js 会把每个根目录图文页都收进
+      # 图文笔记库，两边必须是同一个集合，否则卡片点开会 404。
       - name: Prepare public files only
         run: |
           mkdir -p dist
-          cp -r index.html calendar.html notes.html entry.html admin.html archive.css manifest.webmanifest icons 404.html openmanus-vs-claude-code.html claude-code-error-routing.html rag-three-approaches.html harness-context-budget.html k8s-pod-minimal-unit.html favicon.svg splash.css splash.js app.js entries.js annotate.css annotate.js toc.css toc.js edit.css edit.js assets annotations dog.gif dog-still.png logo.png favicon.ico apple-touch-icon.png games portal.css portal.js gallery todo vault vendor dist/
+          cp -r *.html archive.css manifest.webmanifest icons \
+                favicon.svg splash.css splash.js app.js entries.js html-notes.js \
+                annotate.css annotate.js toc.css toc.js edit.css edit.js \
+                assets annotations dog.gif dog-still.png logo.png \
+                favicon.ico apple-touch-icon.png games portal.css portal.js \
+                gallery todo vault vendor dist/
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact

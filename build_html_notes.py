@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""扫描仓库根目录的独立 HTML 图文页，生成 html-notes.js（window.HTML_NOTES）。
+
+放进仓库根目录，和 build.py 并排。两种用法：
+
+  1) 单独跑：python build-html-notes.py
+  2) 在 build.py 的 main() 里加两行，让它跟着 entries.js 一起生成：
+         from build_html_notes import build_html_notes
+         build_html_notes()
+
+数据来源优先级：
+  title    <meta name="note-title">   > 正文 <h1>   > <title> 第一段   > 文件名
+  category <meta name="note-category">（没写就归到「图文笔记」）
+  desc     <meta name="description">  > 正文第一段 <p>
+  tags     <meta name="note-tags">    逗号分隔
+  date     <meta name="note-date">    > git 最后一次提交日期   > 文件修改时间
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+
+# 站点自己的页面不算图文笔记
+EXCLUDE = {
+    "index", "notes", "entry", "calendar", "admin", "404", "html-notes",
+}
+
+DEFAULT_CATEGORY = "图文笔记"
+
+_TAG = re.compile(r"<[^>]+>")
+_H1 = re.compile(r"<h1[^>]*>(.*?)</h1>", re.S | re.I)
+_TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.S | re.I)
+_PARA = re.compile(r"<p[^>]*>(.*?)</p>", re.S | re.I)
+
+
+def _meta(name: str) -> re.Pattern[str]:
+    return re.compile(
+        r'<meta[^>]+name=["\']%s["\'][^>]+content=["\'](.*?)["\']' % re.escape(name),
+        re.S | re.I,
+    )
+
+
+def _clean(text: str) -> str:
+    text = _TAG.sub("", text or "")
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _first(html: str, patterns) -> str:
+    for rx in patterns:
+        m = rx.search(html)
+        if m:
+            value = _clean(m.group(1))
+            if value:
+                return value
+    return ""
+
+
+def _git_date(path: Path) -> str:
+    try:
+        out = subprocess.run(
+            ["git", "log", "-1", "--format=%ad", "--date=short", "--", path.name],
+            cwd=ROOT, capture_output=True, text=True, timeout=20,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return out if re.fullmatch(r"\d{4}-\d{2}-\d{2}", out) else ""
+
+
+def _git_usable() -> bool:
+    """浅克隆里 git log 只能看到 tip，每个文件都会返回同一个日期。
+
+    那种日期不是「这篇什么时候写的」，用它不如直接标今天，至少不会误导成
+    所有笔记都是同一天发布的。CI 里做好 fetch-depth: 0，这里就自然走 git。
+    """
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "--is-shallow-repository"],
+            cwd=ROOT, capture_output=True, text=True, timeout=20,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return out == "false"
+
+
+def _entry(path: Path, use_git: bool) -> dict:
+    html = path.read_text(encoding="utf-8", errors="ignore")
+
+    title = _first(html, [_meta("note-title"), _H1, _TITLE])
+    if not title:
+        title = path.stem.replace("-", " ")
+    elif not _meta("note-title").search(html) and not _H1.search(html):
+        # <title> 常写成「标题 · 站点名」，只留第一段
+        title = re.split(r"\s*[·|–—-]\s*", title)[0] or title
+
+    desc = _first(html, [_meta("description"), _PARA])
+    category = _first(html, [_meta("note-category")]) or DEFAULT_CATEGORY
+    tags_raw = _first(html, [_meta("note-tags")])
+    tags = [t.strip() for t in re.split(r"[,，]", tags_raw) if t.strip()]
+
+    date = _first(html, [_meta("note-date")]) or (_git_date(path) if use_git else "")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date or ""):
+        date = time.strftime("%Y-%m-%d", time.localtime(path.stat().st_mtime))
+
+    entry = {"file": path.name, "title": title, "category": category, "date": date, "desc": desc}
+    if tags:
+        entry["tags"] = tags
+    return entry
+
+
+def _load_overrides() -> dict:
+    """可选：html-notes.meta.json 里按文件名覆盖 title / category / desc / tags / date。"""
+    path = ROOT / "html-notes.meta.json"
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        print(f"html-notes.meta.json 读不了，已忽略：{exc}")
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def build_html_notes() -> list[dict]:
+    overrides = _load_overrides()
+    use_git = _git_usable()
+    if not use_git:
+        print("提示：当前是浅克隆或没有 git，日期改用文件修改时间（CI 里用 fetch-depth: 0 可恢复）。")
+    items = [
+        _entry(p, use_git)
+        for p in sorted(ROOT.glob("*.html"))
+        if p.stem not in EXCLUDE
+    ]
+    for item in items:
+        patch = overrides.get(item["file"])
+        if isinstance(patch, dict):
+            for key in ("title", "category", "desc", "date", "tags"):
+                if patch.get(key):
+                    item[key] = patch[key]
+    items.sort(key=lambda e: (e["date"], e["file"]), reverse=True)
+
+    target = ROOT / "html-notes.js"
+    body = json.dumps(items, ensure_ascii=False, indent=2)
+    target.write_text(
+        "// Generated from root *.html by build-html-notes.py; do not edit by hand.\n"
+        "// 每篇图文页可在自己的 <head> 里声明 meta name=\"note-*\"，构建时抓取。\n"
+        f"window.HTML_NOTES = {body};\n",
+        encoding="utf-8",
+    )
+    print(f"html-notes.js: {len(items)} 篇图文页")
+    for item in items:
+        print(f"  - {item['date']}  {item['category']:<6}  {item['file']}")
+    return items
+
+
+if __name__ == "__main__":
+    build_html_notes()

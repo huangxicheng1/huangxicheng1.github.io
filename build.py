@@ -64,6 +64,20 @@ def parse(path: Path) -> dict | None:
     }
 
 
+def build_visual_notes() -> None:
+    """顺手刷新 html-notes.js（独立 HTML 图文页的索引）。
+
+    单独拆成 build_html_notes.py 是为了能单独跑；这里只是保证发布时一定是最新的。
+    文件缺失时不应该拖垮主构建，所以失败只提示不抛出。
+    """
+    try:
+        from build_html_notes import build_html_notes
+    except Exception as exc:  # noqa: BLE001 - 索引缺失不该阻断日记发布
+        print(f"跳过 html-notes.js：{exc}")
+        return
+    build_html_notes()
+
+
 def main() -> None:
     paths = sorted(CONTENT.rglob("*.md"))
     entries = [entry for path in paths if (entry := parse(path)) is not None]
@@ -71,6 +85,7 @@ def main() -> None:
     payload = json.dumps(entries, ensure_ascii=False, separators=(",", ":")).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     OUTPUT.write_text("// Generated from content/*.md by build.py; do not edit by hand.\nwindow.SITE_ENTRIES = " + payload + ";\n", encoding="utf-8")
     print(f"Built {len(entries)} public entries into {OUTPUT.name}")
+    build_visual_notes()
 
 
 if __name__ == "__main__":

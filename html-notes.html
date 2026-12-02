@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e9e6e0">
+  <meta name="description" content="独立成页的图文笔记：长文、对照、流程图这类 Markdown 说出不味道的东西，点开就是一整篇。">
+  <title>图文笔记库 · Isaac’s life</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=3">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="stylesheet" href="./archive.css?v=6">
+  <script defer src="./html-notes.js"></script>
+  <script defer src="./app.js?v=4"></script>
+  <style>
+    /* ── 图文笔记库：卡片网格 ──────────────────────────────────
+       卡片颜色走两套自定义变量：默认（浅色）用纸感浅卡，
+       body.light（夜间）自动换成深卡，跟站点主题开关联动。 */
+
+    .hn-tabs { display:flex; gap:10px; margin:26px 0 0; }
+    .hn-tab {
+      display:inline-flex; align-items:center; gap:8px; padding:9px 16px;
+      border:1px solid var(--hair); background:transparent; color:var(--ink-soft);
+      font-family:var(--zh); font-size:12.5px; letter-spacing:.04em; text-decoration:none;
+    }
+    .hn-tab.active { border-color:var(--ink); color:var(--ink); background:var(--panel); box-shadow:3px 3px 0 var(--shadow-ink); }
+    .hn-tab span { font-family:var(--mono); font-size:10px; letter-spacing:.18em; color:var(--muted); }
+
+    .hn-bar { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:28px 0 22px;
+      padding-bottom:14px; border-bottom:1px solid var(--ink); }
+    body.light .hn-bar { border-bottom-color:var(--hair); }
+    .hn-bar h2 { font-family:var(--din); font-size:19px; font-weight:700; letter-spacing:.26em; }
+    .hn-bar .en { font-family:var(--mono); font-size:9px; letter-spacing:.3em; color:var(--muted); }
+    .hn-chips { display:flex; gap:8px; flex-wrap:wrap; margin-left:auto; }
+    .hn-chip { border:1px solid var(--hair); background:transparent; color:var(--ink-soft);
+      font-family:var(--zh); font-size:11.5px; padding:5px 11px; cursor:pointer; }
+    .hn-chip[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+    .hn-count { font-family:var(--mono); font-size:11px; color:var(--muted); letter-spacing:.1em; }
+
+    .hn-grid { display:grid; gap:26px;
+      grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); align-items:stretch; }
+
+    /* ── 卡片本体 ── */
+    .hn-card {
+      --c-bg: var(--panel);
+      --c-ink: var(--ink);
+      --c-soft: var(--ink-soft);
+      --c-muted: var(--muted);
+      --c-line: rgba(20, 20, 18, .17);
+      --c-line-soft: rgba(20, 20, 18, .08);
+      --c-chip: rgba(20, 20, 18, .045);
+      --c-accent: #b35400;
+      --c-thumb: #dedbd2;
+      --c-shadow: var(--shadow-ink);
+
+      position:relative; display:flex; flex-direction:column; height:100%;
+      background:var(--c-bg); border:1px solid var(--c-line);
+      border-radius:16px; overflow:hidden; color:var(--c-ink);
+      transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    body.light .hn-card {
+      --c-bg: #15181d;
+      --c-ink: #e9e6df;
+      --c-soft: #c9c6bd;
+      --c-muted: #8b897f;
+      --c-line: rgba(233, 230, 223, .14);
+      --c-line-soft: rgba(233, 230, 223, .08);
+      --c-chip: rgba(233, 230, 223, .05);
+      --c-accent: #ff9a4d;
+      --c-thumb: #0a0b0d;
+      --c-shadow: var(--shadow-ink);
+    }
+    .hn-card:hover { transform:translateY(-3px); border-color:var(--orange);
+      box-shadow:8px 8px 0 var(--c-shadow); }
+
+    .hn-head { display:flex; align-items:center; gap:10px; padding:14px 16px 12px; }
+    .hn-ico { width:26px; height:26px; flex:none; border-radius:7px;
+      background:var(--orange-soft); display:grid; place-items:center; }
+    .hn-ico svg { width:15px; height:15px; stroke:var(--orange); fill:none; stroke-width:1.7; }
+    .hn-head strong { font-family:var(--zh); font-size:13px; font-weight:600; letter-spacing:.01em;
+      color:var(--c-ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .hn-head time { margin-left:auto; font-family:var(--mono); font-size:10px; letter-spacing:.08em;
+      color:var(--c-muted); flex:none; }
+
+    .hn-open { display:block; text-decoration:none; color:inherit; }
+    .hn-thumb { position:relative; margin:0 12px; aspect-ratio:16/10; overflow:hidden;
+      border-radius:10px; border:1px solid var(--c-line-soft); background:var(--c-thumb); }
+    .hn-thumb iframe { position:absolute; top:0; left:0; width:1440px; height:900px;
+      border:0; transform-origin:0 0; pointer-events:none; opacity:0; transition:opacity .35s ease; }
+    .hn-thumb iframe.ready { opacity:1; }
+    .hn-thumb::after { content:""; position:absolute; inset:0; pointer-events:none;
+      background:linear-gradient(to bottom, transparent 64%, rgba(10,11,13,.42)); }
+
+    .hn-body { padding:14px 16px 4px; }
+    .hn-kicker { display:flex; align-items:center; gap:7px; font-family:var(--mono);
+      font-size:10px; letter-spacing:.18em; color:var(--c-accent); text-transform:uppercase; }
+    .hn-kicker i { width:5px; height:5px; background:var(--orange); display:inline-block; }
+    .hn-body h3 { margin:7px 0 6px; font-family:var(--zh); font-size:16.5px; line-height:1.45;
+      font-weight:700; color:var(--c-ink); letter-spacing:.01em; }
+    .hn-card:hover .hn-body h3 { color:var(--orange); }
+    .hn-body p { font-size:12.5px; line-height:1.85; color:var(--c-soft);
+      display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .hn-tags { display:flex; flex-wrap:wrap; gap:6px; margin:11px 0 0; }
+    .hn-tags span { font-family:var(--mono); font-size:10px; letter-spacing:.06em; color:var(--c-muted);
+      border:1px solid var(--c-line); border-radius:999px; padding:2px 8px; }
+
+    .hn-foot { margin-top:auto; display:flex; align-items:center; gap:10px;
+      padding:13px 16px 14px; border-top:1px solid var(--c-line-soft); }
+    .hn-foot .manage { font-family:var(--zh); font-size:11.5px; letter-spacing:.06em; color:var(--c-muted); }
+    .hn-actions { margin-left:auto; display:flex; gap:7px; }
+    .hn-act { display:grid; place-items:center; width:27px; height:27px; border-radius:7px;
+      border:1px solid var(--c-line); background:var(--c-chip);
+      color:var(--c-soft); cursor:pointer; transition:.16s; text-decoration:none; padding:0; }
+    .hn-act:hover { background:var(--orange); border-color:var(--orange); color:#141412; }
+    .hn-act svg { width:13px; height:13px; stroke:currentColor; fill:none; stroke-width:1.9; }
+
+    .hn-empty { padding:56px 0; text-align:center; color:var(--muted); font-size:13px; }
+
+    .hn-toast { position:fixed; left:50%; bottom:34px; transform:translate(-50%, 14px);
+      background:var(--ink); color:var(--bg); border:1px solid var(--orange);
+      padding:10px 18px; border-radius:999px; font-size:12.5px; letter-spacing:.04em;
+      opacity:0; pointer-events:none; transition:.22s; z-index:99; }
+    .hn-toast.show { opacity:1; transform:translate(-50%, 0); }
+
+    @media (max-width:940px) {
+      .hn-chips { margin-left:0; order:3; width:100%; }
+    }
+    @media (max-width:620px) {
+      .wrap { padding:0 18px; }
+      .hn-grid { grid-template-columns:1fr; gap:18px; }
+      .hn-head strong { font-size:12.5px; }
+      .hn-body h3 { font-size:15.5px; }
+      .hn-card:hover { transform:none; box-shadow:none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hn-card, .hn-thumb iframe { transition:none; }
+    }
+  </style>
+</head>
+<body data-page="html-notes">
+
+<div class="utility">
+  <div class="wrap">
+    <span>RHINE DIARY ORGANIZATION <b>■</b> 研究记录部</span>
+    <span>LIBRARY UNIT <b>●</b> ACCESS: PUBLIC</span>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="logo-mark" aria-label="hxc" style="background:none;box-shadow:none">
+      <svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true">
+        <path d="M7 19 H30 L37 27 H62 V62 H7 Z" fill="var(--logo-shadow, rgba(20,20,18,.9))" transform="translate(2 2)"/>
+        <path d="M3 15 H26 L33 23 H58 V58 H3 Z" fill="var(--panel,#f1efe9)" stroke="var(--ink,#141412)" stroke-width="2"/>
+        <rect x="47.5" y="27.5" width="6.5" height="6.5" fill="#ff7500"/>
+        <g transform="translate(6.5 30.9) scale(0.96)" fill="none" stroke="var(--ink,#141412)" stroke-width="3.2" stroke-linecap="square">
+          <path d="M2 0 V20"/><path d="M2 9.5 H8 Q13.5 9.5 13.5 14.75 V20"/>
+          <path d="M20 9 L32 20"/><path d="M32 9 L20 20"/>
+          <path d="M46.89 10.61 A5.5 5.5 0 1 0 46.89 18.39"/>
+        </g>
+      </svg>
+    </div>
+    <div class="logo-text">
+      <strong>Isaac’s life</strong>
+      <small>THE BINDING OF ORDINARY DAYS</small>
+    </div>
+    <nav class="dept-nav" aria-label="主导航">
+      <a class="dept" href="./index.html"><b>档案室</b><span>ARCHIVE INDEX</span></a>
+      <a class="dept" href="./games/index.html"><b>游戏库</b><span>GAME LIBRARY</span></a>
+      <a class="dept" href="./calendar.html"><b>日子的地图</b><span>CALENDAR</span></a>
+      <a class="dept active" aria-current="page" href="./notes.html"><b>笔记库</b><span>LIBRARY</span></a>
+      <a class="dept" href="./gallery/"><b>模型档案</b><span>MODEL ARCHIVE</span></a>
+      <a class="dept" href="./todo/"><b>事务科</b><span>TODO LIST</span></a>
+    </nav>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换档案室 / 夜间值班主题" title="切换档案室 / 夜间值班">☼</button>
+  </div>
+</header>
+
+<main id="main" class="inner-page">
+  <div class="wrap">
+
+    <div class="page-intro">
+      <p class="eyebrow">A LIBRARY OF VISUAL PIECES</p>
+      <h1>讲不清楚的，<em>画成一页。</em></h1>
+      <p>长文、对照、流程图这类东西，Markdown 说不出味道。这里放独立成页的图文笔记，点开就是一整篇。</p>
+    </div>
+
+    <div class="hn-tabs">
+      <a class="hn-tab" href="./notes.html">文字笔记 <span>TEXT</span></a>
+      <a class="hn-tab active" aria-current="page" href="./html-notes.html">图文笔记 <span>VISUAL</span></a>
+    </div>
+
+    <div class="hn-bar">
+      <h2>图文笔记</h2><span class="en">PICK A PAGE</span>
+      <div class="hn-chips" id="hnChips"></div>
+      <span class="hn-count" id="hnCount"></span>
+    </div>
+
+    <div class="hn-grid" id="hnGrid"></div>
+    <p class="hn-empty" id="hnEmpty" hidden>这个分类还没有图文页。</p>
+
+    <div class="bottom-navigation">
+      <a href="./notes.html">← 回到文字笔记</a>
+      <a href="./index.html">去看档案室 →</a>
+    </div>
+
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="barcode" aria-hidden="true"></div>
+    <div class="fine">
+      <b>ISAAC ARCHIVE</b> — THE BINDING OF ORDINARY DAYS · <span id="footerYear"></span><br>
+      本站为个人研究记录档案 · 莱茵生命风格致敬稿 · 与任何现实组织无关
+    </div>
+    <a class="up" href="#main">回到顶部 ↑</a>
+  </div>
+</footer>
+
+<div class="hn-toast" id="hnToast" role="status" aria-live="polite">已复制链接</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const REPO = 'https://github.com/huangxicheng1/huangxicheng1.github.io';
+  const list = Array.isArray(window.HTML_NOTES) ? window.HTML_NOTES.slice() : [];
+  const grid = document.getElementById('hnGrid');
+  const chips = document.getElementById('hnChips');
+  const count = document.getElementById('hnCount');
+  const empty = document.getElementById('hnEmpty');
+  const toast = document.getElementById('hnToast');
+
+  const state = { cat: '全部' };
+
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+  const ICON_DOC = '<svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h4"/></svg>';
+  const ICON_COPY = '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="1.6"/><path d="M5 15V5.5A1.5 1.5 0 0 1 6.5 4H15"/></svg>';
+  const ICON_EDIT = '<svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+  const ICON_OPEN = '<svg viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M19 14v5.5A1.5 1.5 0 0 1 17.5 21H5.5A1.5 1.5 0 0 1 4 19.5v-12A1.5 1.5 0 0 1 5.5 6H11"/></svg>';
+
+  let toastTimer;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1600);
+  }
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); showToast('已复制链接'); }
+    catch (e) { showToast('复制失败，请手动选中地址'); }
+  }
+
+  function fitThumb(card) {
+    const thumb = card.querySelector('.hn-thumb');
+    const frame = thumb && thumb.querySelector('iframe');
+    if (!frame) return;
+    frame.style.transform = 'scale(' + (thumb.clientWidth / 1440) + ')';
+  }
+  function fitAll() {
+    document.querySelectorAll('.hn-card').forEach(fitThumb);
+  }
+
+  function card(item) {
+    const wrap = el('article', 'hn-card');
+    wrap.dataset.cat = item.category || '未分类';
+
+    const head = el('div', 'hn-head');
+    const ico = el('span', 'hn-ico'); ico.innerHTML = ICON_DOC;
+    head.append(ico, el('strong', '', item.title));
+    if (item.date) {
+      const d = el('time', '', item.date.replace(/-/g, '.'));
+      d.dateTime = item.date; head.append(d);
+    }
+    wrap.append(head);
+
+    const open = el('a', 'hn-open');
+    open.href = './' + item.file; open.target = '_blank'; open.rel = 'noopener';
+    const thumb = el('div', 'hn-thumb');
+    const frame = el('iframe');
+    frame.src = './' + item.file; frame.loading = 'lazy'; frame.scrolling = 'no';
+    frame.tabIndex = -1; frame.setAttribute('aria-hidden', 'true');
+    frame.addEventListener('load', () => { frame.classList.add('ready'); fitThumb(wrap); });
+    thumb.append(frame);
+
+    const body = el('div', 'hn-body');
+    const kicker = el('div', 'hn-kicker');
+    kicker.append(el('i'), el('span', '', item.category || '未分类'));
+    body.append(kicker, el('h3', '', item.title));
+    if (item.desc) body.append(el('p', '', item.desc));
+    if (item.tags && item.tags.length) {
+      const tags = el('div', 'hn-tags');
+      item.tags.forEach(x => tags.append(el('span', '', '#' + x)));
+      body.append(tags);
+    }
+    open.append(thumb, body);
+    wrap.append(open);
+
+    const foot = el('div', 'hn-foot');
+    foot.append(el('span', 'manage', '你可管理'));
+    const acts = el('div', 'hn-actions');
+    const copyBtn = el('button', 'hn-act'); copyBtn.type = 'button';
+    copyBtn.title = '复制链接'; copyBtn.setAttribute('aria-label', '复制链接');
+    copyBtn.innerHTML = ICON_COPY;
+    copyBtn.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      copy(new URL('./' + item.file, location.href).href);
+    });
+    const edit = el('a', 'hn-act'); edit.href = REPO + '/edit/main/' + item.file;
+    edit.target = '_blank'; edit.rel = 'noopener'; edit.title = '在 GitHub 编辑';
+    edit.setAttribute('aria-label', '在 GitHub 编辑'); edit.innerHTML = ICON_EDIT;
+    const go = el('a', 'hn-act'); go.href = './' + item.file;
+    go.target = '_blank'; go.rel = 'noopener'; go.title = '新标签打开';
+    go.setAttribute('aria-label', '新标签打开'); go.innerHTML = ICON_OPEN;
+    acts.append(copyBtn, edit, go);
+    foot.append(acts);
+    wrap.append(foot);
+    return wrap;
+  }
+
+  function renderChips() {
+    const cats = ['全部', ...new Set(list.map(x => x.category || '未分类'))];
+    chips.replaceChildren();
+    cats.forEach(name => {
+      const b = el('button', 'hn-chip', name);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(state.cat === name));
+      b.addEventListener('click', () => { state.cat = name; renderChips(); render(); });
+      chips.append(b);
+    });
+  }
+
+  function render() {
+    const shown = list
+      .filter(x => state.cat === '全部' || (x.category || '未分类') === state.cat)
+      .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    grid.replaceChildren();
+    shown.forEach(x => grid.append(card(x)));
+    count.textContent = shown.length + ' / ' + list.length + ' 篇';
+    empty.hidden = shown.length > 0;
+    requestAnimationFrame(fitAll);
+  }
+
+  if (!list.length) {
+    count.textContent = '0 篇';
+    empty.hidden = false;
+  } else {
+    renderChips(); render();
+  }
+  addEventListener('resize', () => { clearTimeout(window.__hnR); window.__hnR = setTimeout(fitAll, 120); });
+});
+</script>
+
+</body>
+</html>
