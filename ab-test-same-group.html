@@ -152,7 +152,7 @@
     background:var(--rule-bg);border:1px solid var(--code-line);border-radius:9px;padding:12px;margin:12px 0}
 
   /* 6.1 时间轴 */
-  .lanes{margin:8px 0}
+  .lanes{position:relative;margin:8px 0}
   .lane{display:flex;align-items:center;height:36px}
   .lanen{width:108px;flex:none;text-align:right;padding-right:12px;font-family:var(--mono);
     font-size:10.5px;color:var(--p);white-space:nowrap}
@@ -329,7 +329,7 @@
         <div class="lbar safe" style="left:0;width:98%">旧版 · 约80%用户</div></div></div>
       <div class="lane"><div class="lanen">同时跑·B组</div><div class="lanet">
         <div class="lbar res" style="left:0;width:98%">新版 · 约20%用户</div></div></div>
-      <div class="vmark" style="left:50%"></div>
+      <div class="vmark" style="left:calc(108px + (100% - 108px)/2)"></div>
     </div>
     <div class="snote" style="margin-top:10px">虚线 = 促销日。先后跑时它只砸在「新版时段」，两周差值里混进促销效应；同时跑时它同时作用在 A、B 两组，做差抵消。<b>这就是「两组共享同一个时间窗口」的含义。</b></div>
   </div>
