@@ -24,7 +24,10 @@
   const page = document.body.dataset.page;
   const $ = selector => document.querySelector(selector);
   const kindName = entry => entry.type === 'diary' ? '生活记录' : '学习笔记';
-  const notes = entries.filter(entry => entry.type === 'note');
+  // 文字笔记库（notes.html）只收正文是 markdown 的笔记。正文是整份 HTML 的那些
+  // 已经归到「图文笔记」（html-notes.html）卡片墙里，不该在这里再出现一遍；
+  // 日历与首页仍然照常显示它们，只是这一页不重复列。
+  const notes = entries.filter(entry => entry.type === 'note' && entry.format !== 'html');
   const due = notes.filter(entry => entry.review && entry.review <= todayKey)
     .sort((a, b) => a.review.localeCompare(b.review));
   const state = {year: today.getFullYear(), month: today.getMonth(), selected: todayKey, heatYear: today.getFullYear(), noteView: 'all', category: '', query: ''};
