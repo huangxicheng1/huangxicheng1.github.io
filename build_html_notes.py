@@ -108,6 +108,7 @@ def _series_of(*parts) -> str:
         ("Harness", ("harness",)),
         ("云原生", ("k8s", "kubernetes", "pod", "容器", "云原生", "沙箱", "microvm")),
         ("RAG", ("rag", "检索")),
+        ("MySQL", ("mysql", "sql")),
         ("Claude Code", ("claude",)),
         ("Agent", ("agent",)),
     )
