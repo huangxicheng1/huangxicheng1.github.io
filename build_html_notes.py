@@ -17,7 +17,7 @@
   date     <meta name="note-date">    > git 最后一次提交日期   > 文件修改时间
 
 category 说的是「这是什么类型的页」（面试 / 工程 / 云原生），
-series 说的是「这页在讲哪摊事」（京东实习 / MiniMax / Harness）；
+series 说的是「这页在讲哪摊事」（JD / MiniMax / Harness）；
 卡片墙按 series 分区块摆，category 只用来做筛选条。
 """
 from __future__ import annotations
@@ -103,7 +103,7 @@ def _series_of(*parts) -> str:
     """
     hay = " ".join(str(p or "") for p in parts).lower()
     rules = (
-        ("京东实习", ("京东", "jd-", "jd_")),
+        ("JD", ("京东", "jd-", "jd_")),
         ("MiniMax", ("minimax",)),
         ("Harness", ("harness",)),
         ("云原生", ("k8s", "kubernetes", "pod", "容器", "云原生", "沙箱", "microvm")),
