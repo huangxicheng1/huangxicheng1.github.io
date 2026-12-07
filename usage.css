@@ -1,0 +1,150 @@
+/* 用量科 · TOKEN METER —— 沿用 archive.css 的纸感档案风，只补这一页需要的块 */
+
+.tm-stamp {
+  display: flex; flex-wrap: wrap; gap: 8px 22px;
+  margin: 0 0 18px; padding: 10px 14px;
+  border: 1px solid var(--hair); background: var(--panel);
+  font-family: var(--mono); font-size: 11px; letter-spacing: .08em;
+  color: var(--muted); text-transform: uppercase;
+}
+.tm-stamp b { color: var(--ink); font-weight: 600; letter-spacing: .04em; text-transform: none; }
+
+/* ---- KPI ---- */
+.tm-kpis {
+  display: grid; gap: 10px; margin: 0 0 26px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.tm-kpi {
+  border: 1px solid var(--hair); background: var(--panel);
+  padding: 14px 16px 16px; position: relative; overflow: hidden;
+}
+.tm-kpi-label {
+  margin: 0 0 10px; font-family: var(--din); font-size: 12px; font-weight: 700;
+  letter-spacing: .18em; color: var(--ink-soft);
+}
+.tm-kpi-label span {
+  display: block; margin-top: 3px; font-family: var(--mono);
+  font-size: 8px; letter-spacing: .24em; color: var(--muted);
+}
+.tm-kpi-value {
+  margin: 0; font-family: var(--din); font-weight: 700;
+  font-size: 30px; line-height: 1; letter-spacing: .01em; color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.tm-kpi-value small { font-size: 15px; letter-spacing: .06em; margin-left: 2px; color: var(--ink-soft); }
+.tm-kpi-sub {
+  margin: 8px 0 0; font-family: var(--mono); font-size: 10px;
+  letter-spacing: .05em; color: var(--muted); min-height: 12px;
+}
+.tm-kpi-hero { border-color: var(--ink); box-shadow: 4px 4px 0 var(--shadow-ink); }
+.tm-kpi-hero .tm-kpi-value { font-size: 38px; }
+.tm-kpi-hero::after {
+  content: ""; position: absolute; right: -18px; top: -18px;
+  width: 46px; height: 46px; background: var(--orange); transform: rotate(45deg); opacity: .9;
+}
+
+/* ---- 面板 ---- */
+.tm-panel {
+  border: 1px solid var(--hair); background: var(--panel);
+  padding: 18px 18px 14px; margin: 0 0 26px;
+}
+.tm-panel-head {
+  display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start;
+  justify-content: space-between; margin-bottom: 6px;
+}
+.tm-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.tm-seg { display: flex; border: 1px solid var(--hair); }
+.tm-seg-btn {
+  appearance: none; border: 0; border-right: 1px solid var(--hair-soft);
+  background: transparent; color: var(--ink-soft); cursor: pointer;
+  padding: 7px 11px; font-family: var(--mono); font-size: 10px;
+  letter-spacing: .1em; text-transform: uppercase;
+}
+.tm-seg-btn:last-child { border-right: 0; }
+.tm-seg-btn:hover { background: var(--panel-2); color: var(--ink); }
+.tm-seg-btn.active { background: var(--ink); color: var(--bg); }
+
+/* ---- 图 ---- */
+.tm-chart-wrap { position: relative; margin-top: 10px; }
+.tm-chart { width: 100%; }
+.tm-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tm-chart .tm-bar { transition: opacity .12s ease; }
+.tm-chart .tm-col:hover .tm-bar { opacity: .82; }
+.tm-chart .tm-axis { stroke: var(--hair); stroke-width: 1; }
+.tm-chart .tm-gridline { stroke: var(--hair-soft); stroke-width: 1; }
+.tm-chart text {
+  font-family: var(--mono); font-size: 9px; fill: var(--muted); letter-spacing: .04em;
+}
+.tm-chart text.tm-day-today { fill: var(--ink); font-weight: 700; }
+.tm-chart .tm-col-today { fill: var(--orange-soft); }
+
+.tm-tip {
+  position: absolute; z-index: 5; pointer-events: none;
+  min-width: 132px; padding: 9px 11px;
+  background: var(--ink); color: var(--bg);
+  font-family: var(--mono); font-size: 10.5px; line-height: 1.6;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, .18);
+}
+.tm-tip b { color: #fff; }
+.tm-tip .tm-tip-row { display: flex; justify-content: space-between; gap: 12px; }
+.tm-tip .tm-tip-dot {
+  display: inline-block; width: 7px; height: 7px; margin-right: 5px; vertical-align: baseline;
+}
+
+.tm-legend {
+  display: flex; flex-wrap: wrap; gap: 6px 18px;
+  margin-top: 10px; font-family: var(--mono); font-size: 10px;
+  letter-spacing: .08em; color: var(--ink-soft);
+}
+.tm-legend i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
+
+/* ---- 两根横条 ---- */
+.tm-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 26px; }
+.tm-card { border: 1px solid var(--hair); background: var(--panel); padding: 16px; }
+.tm-bars { display: flex; flex-direction: column; gap: 9px; margin-top: 4px; }
+.tm-bar-row { font-family: var(--mono); font-size: 10.5px; }
+.tm-bar-top { display: flex; justify-content: space-between; gap: 10px; color: var(--ink-soft); }
+.tm-bar-top b { color: var(--ink); font-weight: 600; }
+.tm-bar-track { margin-top: 4px; height: 7px; background: var(--panel-2); overflow: hidden; }
+.tm-bar-fill { height: 100%; background: var(--ink); }
+.tm-empty { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+/* ---- 表 ---- */
+.tm-table-wrap { overflow-x: auto; padding-bottom: 6px; }
+.tm-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 11px; }
+.tm-table th, .tm-table td { padding: 8px 10px; text-align: right; white-space: nowrap; }
+.tm-table th:first-child, .tm-table td:first-child { text-align: left; }
+.tm-table thead th {
+  border-bottom: 1px solid var(--hair); font-family: var(--din);
+  font-size: 10px; font-weight: 700; letter-spacing: .16em;
+  color: var(--ink-soft); text-transform: uppercase;
+}
+.tm-table tbody tr { border-bottom: 1px solid var(--hair-soft); }
+.tm-table tbody tr:hover { background: var(--panel-2); }
+.tm-table td.tm-total { font-weight: 700; color: var(--ink); }
+.tm-table .tm-dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; }
+
+.tm-note {
+  border-left: 3px solid var(--orange); padding: 2px 0 2px 12px; margin: 0 0 22px;
+  font-size: 12.5px; line-height: 1.85; color: var(--muted);
+}
+.tm-note b { color: var(--ink-soft); }
+.tm-note code {
+  font-family: var(--mono); font-size: 11px; padding: 1px 4px;
+  background: var(--panel-2); color: var(--ink-soft);
+}
+
+@media (max-width: 900px) {
+  .tm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tm-kpi-hero .tm-kpi-value { font-size: 30px; }
+  .tm-kpi-value { font-size: 24px; }
+  .tm-grid2 { grid-template-columns: 1fr; }
+}
+
+/* 夜间值班：坐标与网格在暗底上稍微提亮 */
+body.light .tm-chart text { fill: rgba(233, 230, 223, .74); }
+body.light .tm-chart .tm-gridline { stroke: rgba(233, 230, 223, .13); }
+body.light .tm-chart .tm-axis { stroke: rgba(233, 230, 223, .3); }
+body.light .tm-chart text.tm-day-today { fill: #fff; }
+body.light .tm-tip { background: #e9e6df; color: #141412; }
+body.light .tm-tip b { color: #141412; }

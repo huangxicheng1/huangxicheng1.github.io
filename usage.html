@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <style>html.boot-pending body > :not(#boot-root){visibility:hidden}html.boot-pending body{overflow:hidden}</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e9e6e0">
+  <meta name="description" content="本机各个 agent harness 的每日 token 用量：Hermes、Codex、opencode 累加统计。">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=3">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <title>用量科 · Isaac’s life</title>
+  <link rel="stylesheet" href="./archive.css?v=7">
+  <link rel="stylesheet" href="./usage.css?v=1">
+  <script defer src="./usage-data.js?v=1"></script>
+  <script defer src="./usage.js?v=1"></script>
+  <script defer src="./app.js?v=6"></script>
+</head>
+<body data-page="usage">
+
+<div class="utility">
+  <div class="wrap">
+    <span>RHINE DIARY ORGANIZATION <b>■</b> 研究记录部</span>
+    <span>TOKEN METER UNIT <b>●</b> ACCESS: PUBLIC</span>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="logo-mark" aria-label="hxc"
+     style="background:none;box-shadow:none">
+  <svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true">
+    <path d="M7 19 H30 L37 27 H62 V62 H7 Z" fill="var(--logo-shadow, rgba(20,20,18,.9))"
+          transform="translate(2 2)"/>
+    <path d="M3 15 H26 L33 23 H58 V58 H3 Z" fill="var(--panel,#f1efe9)"
+          stroke="var(--ink,#141412)" stroke-width="2"/>
+    <rect x="47.5" y="27.5" width="6.5" height="6.5" fill="#ff7500"/>
+    <g transform="translate(6.5 30.9) scale(0.96)" fill="none"
+       stroke="var(--ink,#141412)" stroke-width="3.2" stroke-linecap="square">
+      <path d="M2 0 V20"/>
+      <path d="M2 9.5 H8 Q13.5 9.5 13.5 14.75 V20"/>
+      <path d="M20 9 L32 20"/>
+      <path d="M32 9 L20 20"/>
+      <path d="M46.89 10.61 A5.5 5.5 0 1 0 46.89 18.39"/>
+    </g>
+  </svg>
+</div>
+    <div class="logo-text">
+      <strong>Isaac’s life</strong>
+      <small>THE BINDING OF ORDINARY DAYS</small>
+    </div>
+    <nav class="dept-nav" aria-label="主导航">
+      <a class="dept" href="./index.html"><b>档案室</b><span>ARCHIVE INDEX</span></a>
+      <a class="dept" href="./games/index.html"><b>游戏库</b><span>GAME LIBRARY</span></a>
+      <a class="dept" href="./calendar.html"><b>日子的地图</b><span>CALENDAR</span></a>
+      <a class="dept" href="./notes.html"><b>笔记库</b><span>LIBRARY</span></a>
+      <a class="dept" href="./gallery/"><b>模型档案</b><span>MODEL ARCHIVE</span></a>
+      <a class="dept active" aria-current="page" href="./usage.html"><b>用量科</b><span>TOKEN METER</span></a>
+      <a class="dept" href="./todo/"><b>事务科</b><span>TODO LIST</span></a>
+    </nav>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换档案室 / 夜间值班主题" title="切换档案室 / 夜间值班">☼</button>
+  </div>
+</header>
+
+<main id="main" class="inner-page">
+  <div class="wrap">
+
+    <div class="page-intro">
+      <p class="eyebrow">THE COST OF THINKING</p>
+      <h1>每一天，<em>烧掉多少 token。</em></h1>
+      <p>这台机器上跑过的每个 agent —— Hermes、Codex、opencode —— 的 token 用量都记在这里，按天累加。
+         数据由本机脚本每夜采集一次，公开的只是数字，不含任何对话内容。</p>
+    </div>
+
+    <div class="tm-stamp">
+      <span>数据更新 <b id="tmUpdated">—</b></span>
+      <span>来源 <b id="tmSources">—</b></span>
+      <span>覆盖 <b id="tmRange">—</b></span>
+    </div>
+
+    <section class="tm-kpis" aria-label="用量总览">
+      <article class="tm-kpi tm-kpi-hero">
+        <p class="tm-kpi-label">今日 <span>TODAY</span></p>
+        <p class="tm-kpi-value" id="kpiToday">—</p>
+        <p class="tm-kpi-sub" id="kpiTodaySub">&nbsp;</p>
+      </article>
+      <article class="tm-kpi">
+        <p class="tm-kpi-label">近 7 天 <span>7D</span></p>
+        <p class="tm-kpi-value" id="kpi7">—</p>
+        <p class="tm-kpi-sub" id="kpi7Sub">&nbsp;</p>
+      </article>
+      <article class="tm-kpi">
+        <p class="tm-kpi-label">近 30 天 <span>30D</span></p>
+        <p class="tm-kpi-value" id="kpi30">—</p>
+        <p class="tm-kpi-sub" id="kpi30Sub">&nbsp;</p>
+      </article>
+      <article class="tm-kpi">
+        <p class="tm-kpi-label">累计 <span>ALL</span></p>
+        <p class="tm-kpi-value" id="kpiAll">—</p>
+        <p class="tm-kpi-sub" id="kpiAllSub">&nbsp;</p>
+      </article>
+    </section>
+
+    <section class="tm-panel" aria-labelledby="chartHeading">
+      <div class="tm-panel-head">
+        <div>
+          <p class="eyebrow">DAILY BURN</p>
+          <h2 class="p-title" id="chartHeading">每日用量，按来源分层</h2>
+          <p class="section-copy" id="chartCopy">从最早的记录到今天，每根柱子是一天。</p>
+        </div>
+        <div class="tm-controls">
+          <div class="tm-seg" role="group" aria-label="统计口径">
+            <button type="button" class="tm-seg-btn active" data-mode="all">含缓存</button>
+            <button type="button" class="tm-seg-btn" data-mode="fresh">仅新增</button>
+          </div>
+          <div class="tm-seg" role="group" aria-label="时间范围">
+            <button type="button" class="tm-seg-btn" data-days="14">14 天</button>
+            <button type="button" class="tm-seg-btn active" data-days="30">30 天</button>
+            <button type="button" class="tm-seg-btn" data-days="0">全部</button>
+          </div>
+        </div>
+      </div>
+      <div class="tm-chart-wrap">
+        <div class="tm-chart" id="tmChart" role="img" aria-label="每日 token 用量柱状图"></div>
+        <div class="tm-tip" id="tmTip" hidden></div>
+      </div>
+      <div class="tm-legend" id="tmLegend"></div>
+    </section>
+
+    <div class="section-head">
+      <h2>谁在用</h2><span class="en">BY HARNESS</span>
+      <span class="idx">本机累计</span>
+    </div>
+    <section class="tm-grid2">
+      <div class="tm-card">
+        <p class="eyebrow">HARNESS MIX</p>
+        <div id="tmHarness" class="tm-bars"></div>
+      </div>
+      <div class="tm-card">
+        <p class="eyebrow">MODEL MIX</p>
+        <div id="tmModels" class="tm-bars"></div>
+      </div>
+    </section>
+
+    <div class="section-head">
+      <h2>最近的日子</h2><span class="en">RECENT DAYS</span>
+      <span class="idx">表格可横滑</span>
+    </div>
+    <section class="tm-panel tm-table-wrap">
+      <table class="tm-table" id="tmTable">
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <p class="tm-note">
+      口径：<b>总量 = 新输入 + 缓存读取 + 输出</b>（即真正被模型处理的 token）。「仅新增」视图只算新输入 + 输出，不含缓存命中。
+      日粒度来自各 harness 的本地账本：Codex 是逐次调用的 <code>token_usage_record</code>，Hermes 与 opencode 只有会话级统计，跨天会话按消息时间戳分摊到各天。
+      采集脚本在同一台机器上运行，只上传汇总数字。
+    </p>
+
+    <div class="bottom-navigation">
+      <a href="./index.html">← 返回档案室</a>
+      <a href="./notes.html">去看笔记库 →</a>
+    </div>
+
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="barcode" aria-hidden="true"></div>
+    <div class="fine">
+      <b>ISAAC ARCHIVE</b> — THE BINDING OF ORDINARY DAYS · <span id="footerYear"></span><br>
+      本站为个人研究记录档案 · 莱茵生命风格致敬稿 · 与任何现实组织无关
+    </div>
+    <a class="up" href="#main">回到顶部 ↑</a>
+  </div>
+</footer>
+
+</body>
+</html>

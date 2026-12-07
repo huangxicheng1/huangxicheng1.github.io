@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parent
 
 # 站点自己的页面不算图文笔记
 EXCLUDE = {
-    "index", "notes", "entry", "calendar", "admin", "404", "html-notes", "read",
+    "index", "notes", "entry", "calendar", "admin", "404", "html-notes", "read", "usage",
 }
 
 DEFAULT_CATEGORY = "图文笔记"
