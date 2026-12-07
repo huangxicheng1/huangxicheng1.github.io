@@ -293,6 +293,100 @@ def collect_opencode(bucket: Bucket) -> dict:
     return info
 
 
+# ---------------------------------------------------------------- workbuddy
+def collect_workbuddy(bucket: Bucket) -> dict:
+    """WorkBuddy 桌面/CLI：projects/**/*.jsonl 里每条消息的 providerData.usage。"""
+    info = {"id": "workbuddy", "label": "WorkBuddy", "sessions": 0, "detail": ""}
+    base = HOME / ".workbuddy" / "projects"
+    if not base.exists():
+        info["detail"] = "未找到 ~/.workbuddy/projects"
+        return info
+    files = glob.glob(str(base / "**" / "*.jsonl"), recursive=True)
+    seen: set[str] = set()
+    calls = 0
+    with_usage_files = 0
+    for fp in files:
+        touched = False
+        try:
+            for line in open(fp, "r", encoding="utf-8", errors="replace"):
+                if '"usage"' not in line:
+                    continue
+                try:
+                    rec = json.loads(line)
+                except Exception:
+                    continue
+                pd = rec.get("providerData") or {}
+                u = pd.get("usage") or {}
+                if not u:
+                    continue
+                mid = rec.get("id") or pd.get("messageId") or ""
+                if mid and mid in seen:
+                    continue
+                if mid:
+                    seen.add(mid)
+                day = day_of(rec.get("timestamp"))
+                if not day:
+                    continue
+                inp = int(u.get("inputTokens") or 0)
+                cached = 0
+                det = u.get("inputTokensDetails")
+                if isinstance(det, list) and det:
+                    cached = int((det[0] or {}).get("cached_tokens") or 0)
+                reason = 0
+                odet = u.get("outputTokensDetails")
+                if isinstance(odet, list) and odet:
+                    reason = int((odet[0] or {}).get("reasoning_tokens") or 0)
+                bucket.add(day, "workbuddy", pd.get("model") or "unknown",
+                           fresh=max(inp - cached, 0), cached=cached,
+                           out=int(u.get("outputTokens") or 0),
+                           reasoning=reason, calls=int(u.get("requests") or 1))
+                calls += 1
+                touched = True
+        except Exception:
+            continue
+        if touched:
+            with_usage_files += 1
+    info["sessions"] = with_usage_files
+    info["detail"] = f"{with_usage_files} 个会话 / {calls} 次调用"
+    return info
+
+
+# ---------------------------------------------------------------- dsh
+def collect_dsh(bucket: Bucket) -> dict:
+    """DSH：~/.dsh/dsh-claude-style/usage.json 是 dsh 自己算好的
+    {session: {days: {YYYY-MM-DD: {m: {model: [input, output, cacheRead, cacheWrite, calls]}}}}}。
+    会话是 zstd 的 jsonl，自己解压没有收益；这份缓存由 dsh 维护，缺当天的数据。"""
+    info = {"id": "dsh", "label": "DSH", "sessions": 0, "detail": ""}
+    p = HOME / ".dsh" / "dsh-claude-style" / "usage.json"
+    if not p.exists():
+        info["detail"] = "未找到 usage.json"
+        return info
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except Exception as exc:
+        info["detail"] = f"usage.json 解析失败：{exc}"
+        return info
+    days_seen: set[str] = set()
+    for sid, sess in (data.get("sessions") or {}).items():
+        used = False
+        for day, v in (sess.get("days") or {}).items():
+            for model, arr in (v.get("m") or {}).items():
+                if not isinstance(arr, list) or len(arr) < 3:
+                    continue
+                inp, out, cached = int(arr[0] or 0), int(arr[1] or 0), int(arr[2] or 0)
+                calls = int(arr[4]) if len(arr) > 4 else 0
+                if not (inp or out or cached):
+                    continue
+                bucket.add(day, "dsh", model or "unknown", fresh=inp, cached=cached,
+                           out=out, calls=calls)
+                days_seen.add(day)
+                used = True
+        if used:
+            info["sessions"] += 1
+    info["detail"] = f"{info['sessions']} 个会话 / {len(days_seen)} 天（dsh 自带缓存）"
+    return info
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(OUT_DEFAULT))
@@ -301,7 +395,7 @@ def main() -> int:
 
     bucket = Bucket()
     sources = []
-    for fn in (collect_hermes, collect_codex, collect_opencode):
+    for fn in (collect_hermes, collect_codex, collect_opencode, collect_workbuddy, collect_dsh):
         try:
             sources.append(fn(bucket))
         except Exception as exc:  # 单个来源失败不影响整体
