@@ -155,11 +155,14 @@ def collect_hermes(bucket: Bucket) -> dict:
 
 
 # ---------------------------------------------------------------- codex
-def _codex_lines(path: Path):
+def _codex_lines(path: Path, skipped: list[str] | None = None):
     if path.suffix == ".zst":
         try:
             import zstandard  # type: ignore
         except ImportError:
+            # 缺 zstandard 时不能静默跳过：把跳过记下来，让 detail 里能看见覆盖缺口
+            if skipped is not None:
+                skipped.append(path.name)
             return
         with open(path, "rb") as fh:
             dctx = zstandard.ZstdDecompressor()
@@ -183,12 +186,13 @@ def collect_codex(bucket: Bucket) -> dict:
     files += sorted(glob.glob(str(base / "archived_sessions" / "rollout-*.jsonl*")))
     seen: set[str] = set()
     calls = 0
+    skipped: list[str] = []
     for fp in files:
         p = Path(fp)
         session_seen = False
         current_model = ""
         try:
-            for line in _codex_lines(p):
+            for line in _codex_lines(p, skipped):
                 if '"model"' not in line and '"token_usage_record"' not in line:
                     continue
                 try:
@@ -227,6 +231,9 @@ def collect_codex(bucket: Bucket) -> dict:
         if session_seen:
             info["sessions"] += 1
     info["detail"] = f"{info['sessions']} 个会话 / {calls} 次调用"
+    if skipped:
+        info["skipped_zst"] = len(skipped)
+        info["detail"] += f"（{len(skipped)} 个 .zst 归档未解压：缺 zstandard）"
     return info
 
 
