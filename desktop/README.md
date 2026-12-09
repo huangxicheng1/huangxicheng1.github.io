@@ -68,7 +68,7 @@ desktop/
 ├── src/settings.js            DPAPI 令牌存储
 ├── src/smoke.js               开发用冒烟入口（--smoke=ui|state|sync|quit|shot）
 ├── tools/make-icon.js         从 site/favicon.svg 生成 assets/icon-*.png
-├── assets/icon-*.png          窗口/托盘图标（入��）
+├── assets/icon-*.png          窗口/托盘图标（已入库）
 ├── test/merge.test.js         合并单测
 └── start.cmd
 ```
