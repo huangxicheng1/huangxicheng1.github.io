@@ -7,8 +7,35 @@
   var root = document.getElementById('tmChart');
   if (!root) return;
 
+  // 来源区文案：某个采集源这次读到 0 个会话时也要能出现，
+  // 只要它带着「有归档被跳过」这类信息 —— 否则「没读到」会被静默吞掉。
+  function sourcesText(sources) {
+    return (sources || []).filter(function (s) {
+      return s && (s.sessions || s.skipped_zst);
+    }).map(function (s) {
+      var t = s.label + ' ' + (Number(s.sessions) || 0) + ' 会话';
+      if (s.skipped_zst) {
+        t += ' · ' + s.skipped_zst + ' 个 .zst 归档未解压（缺 zstandard）';
+      }
+      return t;
+    }).join(' · ');
+  }
+
   if (!DATA || !DATA.days || !DATA.days.length) {
     root.innerHTML = '<p class="tm-empty">还没有数据：先在本机跑 <code>python tools/token_usage.py</code> 再发布。</p>';
+    var emptyNote = sourcesText(DATA && DATA.sources);
+    if (emptyNote) {
+      // 没有可展示的用量，但采集侧的问题（归档没解压）仍然要说出来
+      var warn = document.createElement('p');
+      warn.className = 'tm-note';
+      warn.textContent = '来源：' + emptyNote;
+      root.appendChild(warn);
+      var stamp = document.getElementById('tmSources');
+      if (stamp) {
+        stamp.textContent = emptyNote;
+        stamp.title = '本次采集没有产生可展示的用量数据';
+      }
+    }
     return;
   }
 
@@ -64,7 +91,8 @@
   function text(n) { var f = fmt(n); return f.v + f.u; }
   function pct(part, whole) { return whole > 0 ? Math.round((part / whole) * 100) : 0; }
   function mmdd(iso) { return iso.slice(5).replace('-', '/'); }
-  function weekday(iso) { return '日一二三四五六'[new Date(iso + 'T12:00:00+08:00').getDay()]; }
+  // 按 UTC 零点解析、取 UTC 星期：MMDD 是个日历日，不该随浏览器时区漂移
+  function weekday(iso) { return '日一二三四五六'[new Date(iso + 'T00:00:00Z').getUTCDay()]; }
 
   // 按采集端的时区切日（usage-data.json 的 tz，默认 Asia/Shanghai）。
   // 旧写法 Date.now() + 8h + getTimezoneOffset()*min 是错的：浏览器本身在 UTC+8 时
@@ -150,7 +178,7 @@
     var callsToday = 0;
     harnesses.forEach(function (h) { var c = cell(TODAY, h); if (c) callsToday += num(c.calls); });
 
-    setKpi('kpiToday', tToday, harnessLine([TODAY]) + (callsToday ? ' · ' + callsToday + ' 次调用' : ''));
+    setKpi('kpiToday', tToday, harnessLine([TODAY]) + (callsToday ? ' · ' + callsToday + ' 次已记录调用' : ''));
     setKpi('kpi7', t7, '日均 ' + text(last7.length ? t7 / last7.length : 0));
     setKpi('kpi30', t30, '日均 ' + text(last30.length ? t30 / last30.length : 0));
     setKpi('kpiAll', tAll, days.length + ' 天有记录 · ' + harnessLine(days));
@@ -158,9 +186,8 @@
     document.getElementById('tmUpdated').textContent =
       (DATA.generated_at || '').replace('T', ' ').slice(0, 16);
     document.getElementById('tmRange').textContent = days[0] + ' → ' + days[days.length - 1];
-    var src = (DATA.sources || []).filter(function (s) { return s.sessions; })
-      .map(function (s) { return s.label + ' ' + s.sessions + ' 会话'; });
-    document.getElementById('tmSources').textContent = src.join(' · ') || '—';
+    var src = sourcesText(DATA.sources);
+    document.getElementById('tmSources').textContent = src || '—';
     document.getElementById('chartCopy').textContent =
       '从最早的记录到今天，每根柱子是一天；' + (state.mode === 'all' ? '含缓存读取' : '仅新输入 + 输出');
   }
@@ -344,7 +371,7 @@
     var list = rangeDays(isoAdd(TODAY, -13), TODAY).reverse();
     var head = '<tr><th>日期</th><th>合计</th>' + harnesses.map(function (h) {
       return '<th><span class="tm-dot" style="background:' + HARNESS_COLOR[h] + '"></span>' + HARNESS_LABEL[h] + '</th>';
-    }).join('') + '<th>调用</th></tr>';
+    }).join('') + '<th title="各来源上报的调用次数合计；opencode 目前没有采集调用次数，所以这里不含它，也不代表它为 0">已记录调用</th></tr>';
     var body = list.map(function (d) {
       var calls = 0;
       harnesses.forEach(function (h) { var c = cell(d, h); if (c) calls += num(c.calls); });

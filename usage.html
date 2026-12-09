@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="./archive.css?v=7">
   <link rel="stylesheet" href="./usage.css?v=2">
   <script defer src="./usage-data.js?v=5"></script>
-  <script defer src="./usage.js?v=4"></script>
+  <script defer src="./usage.js?v=5"></script>
   <script defer src="./app.js?v=6"></script>
 </head>
 <body data-page="usage">
@@ -157,6 +157,8 @@
       口径：<b>总量 = 新输入 + 缓存读取 + 输出</b>（即真正被模型处理的 token）。「仅新增」视图只算新输入 + 输出，不含缓存命中。
       日粒度来自各 harness 的本地账本：Codex 是逐次调用的 <code>token_usage_record</code>，WorkBuddy 是每条消息的 <code>providerData.usage</code>，ZCode 是 <code>model_usage</code> 表的逐次调用，DSH 读它自己算好的 <code>usage.json</code>（可能滞后一天，且该账本 2026-12-08 后已随 dsh 从本机移除，图上保留的是最后一份快照、不再增长），Hermes 与 opencode 只有会话级统计，跨天会话按消息时间戳分摊到各天。
       采集脚本在同一台机器上运行，只上传汇总数字。
+      调用次数是各来源上报的<b>已记录调用</b>之和；opencode 目前没有采集调用次数，所以它不参与这项统计，
+      表里的「—」表示当天没有已记录的调用，不代表该来源确实调用了 0 次。
     </p>
 
     <div class="bottom-navigation">
