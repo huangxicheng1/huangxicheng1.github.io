@@ -57,6 +57,34 @@ app.whenReady().then(async () => {
     fs.writeFileSync(file, img.toPNG());
     written.push(`${path.basename(file)} ${img.getSize().width}x${img.getSize().height} ${fs.statSync(file).size}B`);
   }
+
+  // 顺便打包一个 .ico：Windows 快捷方式/任务栏固定认 ico，不认 png
+  const parts = [16, 32, 64, 256].map((size) => ({
+    size,
+    buf: fs.readFileSync(path.join(OUT, `icon-${size}.png`)),
+  }));
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0); // reserved
+  header.writeUInt16LE(1, 2); // type = icon
+  header.writeUInt16LE(parts.length, 4);
+  const entries = Buffer.alloc(16 * parts.length);
+  let offset = 6 + entries.length;
+  parts.forEach((part, i) => {
+    const e = 16 * i;
+    entries.writeUInt8(part.size >= 256 ? 0 : part.size, e); // 宽度 0 表示 256
+    entries.writeUInt8(part.size >= 256 ? 0 : part.size, e + 1);
+    entries.writeUInt8(0, e + 2); // 调色板
+    entries.writeUInt8(0, e + 3); // 保留
+    entries.writeUInt16LE(1, e + 4); // planes
+    entries.writeUInt16LE(32, e + 6); // 位深
+    entries.writeUInt32LE(part.buf.length, e + 8);
+    entries.writeUInt32LE(offset, e + 12);
+    offset += part.buf.length;
+  });
+  const icoFile = path.join(OUT, 'icon.ico');
+  fs.writeFileSync(icoFile, Buffer.concat([header, entries, ...parts.map((p) => p.buf)]));
+  written.push(`icon.ico ${parts.length} sizes ${fs.statSync(icoFile).size}B`);
+
   process.stdout.write('ICONS ' + JSON.stringify(written) + '\n');
   app.exit(0);
 }).catch((err) => {

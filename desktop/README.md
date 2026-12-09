@@ -53,8 +53,22 @@ npm start          :: 或者双击 start.cmd（不弹控制台）
 node_modules\electron\dist\electron.exe tools/make-icon.js
 ```
 
-产物在 `assets/icon-{256,64,32,16}.png`，已入库（几个 KB）。生成方式是离屏窗口内联 SVG 再 `paint` 取帧，
-不依赖任何图形库。
+产物在 `assets/icon-{256,64,32,16}.png` 和 `assets/icon.ico`，已入库（合计十几 KB）。生成方式是离屏窗口内联 SVG 再 `paint` 取帧，不依赖任何图形库。
+
+## 固定到任务栏
+
+**别固定 `node_modules\electron\dist\electron.exe`** —— 那只是 Electron 运行时，没有应用目录参数，双击/固定后打开的是 Electron 欢迎页，标题也显示成 `Electron`。
+
+正确做法是先建一个带参数的快捷方式：
+
+```bat
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\make-shortcut.ps1
+```
+
+它会在桌面生成 `事务科.lnk`（目标 = electron.exe，参数 = 本目录，图标 = `assets\icon.ico`）。
+然后右键这个快捷方式 →「固定到任务栏」。快捷方式里的路径是绝对路径，所以不随仓库分发，需要时重新生成。
+
+> `tools\make-shortcut.ps1` 必须保存为 **UTF-8 with BOM**：Windows PowerShell 5.1 会按 GBK 读取无 BOM 文件，中文会乱码并导致快捷方式创建失败。
 
 ## 结构
 
@@ -67,8 +81,9 @@ desktop/
 ├── src/merge.js               合并逻辑（纯函数，可单测）
 ├── src/settings.js            DPAPI 令牌存储
 ├── src/smoke.js               开发用冒烟入口（--smoke=ui|state|sync|quit|shot）
-├── tools/make-icon.js         从 site/favicon.svg 生成 assets/icon-*.png
-├── assets/icon-*.png          窗口/托盘图标（已入库）
+├── tools/make-icon.js         从 site/favicon.svg 生成 assets/icon-*.png + icon.ico
+├── tools/make-shortcut.ps1    在桌面生成带参数与图标的「事务科.lnk」（UTF-8 BOM）
+├── assets/icon-*.png|ico      窗口/托盘/快捷方式图标（已入库）
 ├── test/merge.test.js         合并单测
 └── start.cmd
 ```
