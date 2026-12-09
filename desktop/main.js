@@ -14,7 +14,10 @@ const { mergeDb, openCount } = require('./src/merge.js');
 const gh = require('./src/gh.js');
 const settings = require('./src/settings.js');
 
-const SITE = path.resolve(__dirname, '..');
+// 打包后站点资源随程序走（desktop/site）；仓库里直接跑时用上一层的整站
+const SITE = app.isPackaged
+  ? path.join(__dirname, 'site')
+  : path.resolve(__dirname, '..');
 const ASSETS = path.join(__dirname, 'assets');
 
 /** 优先用 tools/make-icon.js 从 favicon.svg 生成的图标，缺了就退回站点自带的 */
@@ -333,6 +336,13 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
+  });
+  // 站内只有事务科；点到外链就用系统浏览器打开，别把窗口导航走
+  win.webContents.on('will-navigate', (e, url) => {
+    if (!url.startsWith('app://')) {
+      e.preventDefault();
+      if (/^https?:/.test(url)) shell.openExternal(url);
+    }
   });
 }
 

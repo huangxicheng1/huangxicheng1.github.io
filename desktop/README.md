@@ -10,7 +10,12 @@ Electron 壳，把站点上的 `todo/` 页面原样装进一个桌面窗口，�
 cd desktop
 npm install        :: 首次；会下载 Electron 二进制（约 150MB）
 npm start          :: 或者双击 start.cmd（不弹控制台）
+npm run dist       :: 打成独立 exe（见下）
 ```
+
+**已打包的独立版**：`dist\事务科-win32-x64\事务科.exe`，双击即用，不依赖 `node_modules`，
+整个 `dist\事务科-win32-x64\` 目录可以拷到别的机器直接跑。它和源码版共用同一份
+`%APPDATA%\事务科\` 数据与令牌。
 
 首次启动 → 侧栏「云同步」→「令牌设置」粘贴细粒度 PAT（仅本仓库 Contents: Read and write）。
 令牌用 Electron `safeStorage`（Windows DPAPI）加密存在 `%APPDATA%\事务科\settings.json`，
@@ -69,6 +74,22 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\make-shortcut.ps1
 然后右键这个快捷方式 →「固定到任务栏」。快捷方式里的路径是绝对路径，所以不随仓库分发，需要时重新生成。
 
 > `tools\make-shortcut.ps1` 必须保存为 **UTF-8 with BOM**：Windows PowerShell 5.1 会按 GBK 读取无 BOM 文件，中文会乱码并导致快捷方式创建失败。
+
+## 打包成独立 exe
+
+```bat
+npm run dist
+```
+
+- 先跑 `scripts/bundle-site.js`：把桌面端要用的站点资源（`todo/`、`archive.css`、favicon、
+  apple-touch-icon）复制到 `desktop/site/`，并生成一个「档案室在网页上」的占位 `index.html`。
+  该目录已 gitignore，产物因此不依赖仓库其余部分。
+- 再用 `@electron/packager` 打包，图标通过 `resedit`（纯 JS）写进 exe，不需要外部工具。
+- 产物：`dist\事务科-win32-x64\事务科.exe`（约 250MB；整个目录约 370MB，含 Chromium）。
+- 主进程按 `app.isPackaged` 切换站点根目录：打包版读 `site/`，源码版读仓库里的 `todo/`。
+- 外链（如占位页里的站点地址）用系统浏览器打开，不会把窗口导航走。
+
+`dist/` 不进仓库（GitHub 单文件上限 100MB，这个 exe 有 250MB）；要分发就压缩整个目录另发。
 
 ## 结构
 

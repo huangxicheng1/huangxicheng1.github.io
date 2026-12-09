@@ -7,9 +7,12 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
+    "bundle": "node scripts/bundle-site.js",
+    "dist": "npm run bundle && electron-packager . 事务科 --platform=win32 --arch=x64 --icon=assets/icon.ico --out=dist --overwrite --app-version=0.1.0 --build-version=0.1.0 --ignore \"^/dist($|/)\"",
     "test": "node test/merge.test.js"
   },
   "devDependencies": {
+    "@electron/packager": "^20.3.1",
     "electron": "44.10.2"
   }
 }
