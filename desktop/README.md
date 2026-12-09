@@ -45,6 +45,17 @@ npm start          :: 或者双击 start.cmd（不弹控制台）
 | 托盘右键 | 打开 / 立即同步 / 退出 |
 | 窗口 ✕ | 收到托盘（不退出） |
 
+## 图标
+
+窗口和托盘图标用的是站点那个 hxc 文件夹（`site/favicon.svg`）。改了 SVG 之后重新生成：
+
+```bat
+node_modules\electron\dist\electron.exe tools/make-icon.js
+```
+
+产物在 `assets/icon-{256,64,32,16}.png`，已入库（几个 KB）。生成方式是离屏窗口内联 SVG 再 `paint` 取帧，
+不依赖任何图形库。
+
 ## 结构
 
 ```
@@ -56,6 +67,8 @@ desktop/
 ├── src/merge.js               合并逻辑（纯函数，可单测）
 ├── src/settings.js            DPAPI 令牌存储
 ├── src/smoke.js               开发用冒烟入口（--smoke=ui|state|sync|quit|shot）
+├── tools/make-icon.js         从 site/favicon.svg 生成 assets/icon-*.png
+├── assets/icon-*.png          窗口/托盘图标（入��）
 ├── test/merge.test.js         合并单测
 └── start.cmd
 ```

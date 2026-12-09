@@ -15,6 +15,14 @@ const gh = require('./src/gh.js');
 const settings = require('./src/settings.js');
 
 const SITE = path.resolve(__dirname, '..');
+const ASSETS = path.join(__dirname, 'assets');
+
+/** 优先用 tools/make-icon.js 从 favicon.svg 生成的图标，缺了就退回站点自带的 */
+function iconPath(size) {
+  const own = path.join(ASSETS, `icon-${size}.png`);
+  if (fs.existsSync(own)) return own;
+  return path.join(SITE, 'apple-touch-icon.png');
+}
 const DESKTOP_UI = path.join(__dirname, 'ui');
 const INDEX_URL = 'app://local/todo/index.html';
 const DEBOUNCE_MS = 1200;
@@ -296,6 +304,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 560,
     title: '事务科',
+    icon: iconPath(256),
     show: !smokeMode || smokeMode === 'shot',
     backgroundColor: '#141210',
     autoHideMenuBar: true,
@@ -328,8 +337,9 @@ function createWindow() {
 }
 
 function createTray() {
-  let img = nativeImage.createFromPath(path.join(SITE, 'apple-touch-icon.png'));
-  if (!img.isEmpty()) img = img.resize({ width: 16, height: 16 });
+  let img = nativeImage.createFromPath(iconPath(16));
+  if (img.isEmpty()) img = nativeImage.createFromPath(path.join(SITE, 'apple-touch-icon.png'));
+  if (!img.isEmpty() && img.getSize().width !== 16) img = img.resize({ width: 16, height: 16 });
   tray = new Tray(img);
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: '打开事务科', click: showWindow },
