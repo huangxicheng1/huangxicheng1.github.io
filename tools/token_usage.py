@@ -102,12 +102,41 @@ def acc_value(d: dict[str, int]) -> int:
 
 
 # ---------------------------------------------------------------- hermes
+HERMES_SNAPSHOT = Path(__file__).resolve().parent / "hermes-snapshot.json"
+
+
+def _hermes_from_snapshot(bucket: Bucket, info: dict) -> dict:
+    """hermes 已不在本机时，用仓库里冻结的最后一份账本兜住历史。"""
+    if not HERMES_SNAPSHOT.exists():
+        info["detail"] = "未找到 state.db，也没有历史快照"
+        return info
+    try:
+        snap = json.loads(HERMES_SNAPSHOT.read_text(encoding="utf-8"))
+    except Exception as exc:
+        info["detail"] = f"历史快照解析失败：{exc}"
+        return info
+    days_seen: set[str] = set()
+    for r in snap.get("rows") or []:
+        day = r.get("date")
+        if not day:
+            continue
+        bucket.add(day, "hermes", r.get("model") or "unknown",
+                   fresh=r.get("fresh", 0), cached=r.get("cached", 0), out=r.get("out", 0),
+                   reasoning=r.get("reasoning", 0), calls=r.get("calls", 0))
+        days_seen.add(day)
+    info["sessions"] = int(snap.get("sessions") or 0)
+    info["label"] = "Hermes（快照）"
+    info["frozen"] = True
+    info["detail"] = (f"{info['sessions']} 个会话 / {len(days_seen)} 天"
+                      f"（本地账本已不存在，沿用 {str(snap.get('frozen_at', ''))[:10]} 的快照）")
+    return info
+
+
 def collect_hermes(bucket: Bucket) -> dict:
     db = Path(os.environ.get("LOCALAPPDATA", HOME / "AppData/Local")) / "hermes" / "state.db"
     info = {"id": "hermes", "label": "Hermes", "sessions": 0, "detail": ""}
     if not db.exists():
-        info["detail"] = "未找到 state.db"
-        return info
+        return _hermes_from_snapshot(bucket, info)
     con = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
     cols = {r[1] for r in con.execute("PRAGMA table_info(sessions)")}

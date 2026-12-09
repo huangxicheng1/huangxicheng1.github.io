@@ -1,0 +1,27 @@
+{
+ "frozen_at": "2026-12-09T10:14:51+08:00",
+ "reason": "%LOCALAPPDATA%/hermes/state.db 于 2026-12-09 之后被移除（hermes 已不在本机），最后一次可读的账本就是这份。",
+ "sessions": 10,
+ "rows": [
+  {
+   "date": "2026-12-07",
+   "model": "deepseek-v4.1-flash",
+   "fresh": 1376171,
+   "cached": 25178354,
+   "out": 239533,
+   "reasoning": 0,
+   "calls": 271,
+   "sessions": 5
+  },
+  {
+   "date": "2026-12-08",
+   "model": "deepseek-v4.1-flash",
+   "fresh": 643674,
+   "cached": 15338510,
+   "out": 128020,
+   "reasoning": 0,
+   "calls": 181,
+   "sessions": 5
+  }
+ ]
+}
