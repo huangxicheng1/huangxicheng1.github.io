@@ -1,0 +1,15 @@
+{
+  "name": "todo-desktop",
+  "productName": "事务科",
+  "version": "0.1.0",
+  "private": true,
+  "description": "事务科桌面端：Electron 壳加载站点 todo 页面，数据与 GitHub 上的 todo-data/todo.json 同步",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/merge.test.js"
+  },
+  "devDependencies": {
+    "electron": "44.10.2"
+  }
+}

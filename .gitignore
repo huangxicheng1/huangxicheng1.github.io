@@ -12,3 +12,8 @@ entries.js
 html-notes.js
 promptlab/serve-site.cjs
 sync-remote.mjs
+
+# 桌面端
+/desktop/node_modules/
+/desktop/dist/
+/desktop/out/

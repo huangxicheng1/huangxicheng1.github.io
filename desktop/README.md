@@ -1,0 +1,82 @@
+# 事务科 · 桌面端
+
+Electron 壳，把站点上的 `todo/` 页面原样装进一个桌面窗口，并与 GitHub 上的
+`todo-data/todo.json` 同步。**网页版代码一行没改**，桌面端只是用自己的同步实现
+顶替了 `todo/js/github-sync.js` 的加载。
+
+## 启动
+
+```bat
+cd desktop
+npm install        :: 首次；会下载 Electron 二进制（约 150MB）
+npm start          :: 或者双击 start.cmd（不弹控制台）
+```
+
+首次启动 → 侧栏「云同步」→「令牌设置」粘贴细粒度 PAT（仅本仓库 Contents: Read and write）。
+令牌用 Electron `safeStorage`（Windows DPAPI）加密存在 `%APPDATA%\事务科\settings.json`，
+不进代码、不进仓库、不写 localStorage。
+
+## 数据在哪
+
+| 内容 | 位置 |
+| --- | --- |
+| 待办数据 | `%APPDATA%\事务科\Local Storage`（Chromium 的 localStorage，键 `todo-db-v1`） |
+| 令牌 | `%APPDATA%\事务科\settings.json`（DPAPI 加密） |
+| 程序自身 | 本目录（不打包、不发布到 Pages） |
+
+## 同步模型
+
+远端 `todo-data/todo.json` 是唯一的跨设备通道，策略是「拉取优先 + 按任务合并」：
+
+1. 启动拉取远端；**本地为空或只有种子 → 直接采纳远端**，绝不推送空数据把远端覆盖。
+2. 本地改动后防抖 1.2s 推送；推送前重新拉一次，若远端有变化就按 `task.id` 合并：
+   远端独有任务保留，同 id 本地优先（远端完成时间更晚时取远端），本会话删过的 id 一定删掉。
+3. 关闭窗口 = 收进托盘；真正退出前会把没推上去的改动 flush 掉（最多等 6s）。
+4. 单实例锁，避免两个窗口互相覆盖。
+5. 主进程用 Node 的 `fetch` 直连 `api.github.com`，**不走系统代理**——所以 Clash 开没开都不影响；
+   如果你的网络必须过代理才能访问 GitHub，改 `src/gh.js`。
+
+## 快捷键
+
+| 操作 | 说明 |
+| --- | --- |
+| `Ctrl+Alt+T` | 唤起窗口并聚焦快速添加输入框 |
+| 托盘左键 | 显示窗口 |
+| 托盘右键 | 打开 / 立即同步 / 退出 |
+| 窗口 ✕ | 收到托盘（不退出） |
+
+## 结构
+
+```
+desktop/
+├── main.js                    主进程：窗口、app:// 协议、托盘、快捷键、同步、退出 flush
+├── preload.js                 contextBridge，只暴露 7 个 IPC 方法
+├── ui/github-sync-desktop.js  顶替 todo/js/github-sync.js 的渲染层实现
+├── src/gh.js                  GitHub Contents API
+├── src/merge.js               合并逻辑（纯函数，可单测）
+├── src/settings.js            DPAPI 令牌存储
+├── src/smoke.js               开发用冒烟入口（--smoke=ui|state|sync|quit|shot）
+├── test/merge.test.js         合并单测
+└── start.cmd
+```
+
+`main.js` 里的 `app://` 协议把 `<site>/todo/index.html` 映射进来：
+`app://local/todo/js/app.js?v=6` → `<repo>/todo/js/app.js`，`../archive.css` → `<repo>/archive.css`。
+之所以不直接 `file://`：Chromium 在 `file://` 下拒绝加载 ES module。
+
+## 测试
+
+```bat
+npm test                                   :: 合并逻辑 9 项
+node_modules\electron\dist\electron.exe . --smoke=ui       :: 启动/渲染/协议
+node_modules\electron\dist\electron.exe . --smoke=sync     :: 拉取 + 推送（需 TD_SMOKE_TOKEN）
+node_modules\electron\dist\electron.exe . --smoke=quit     :: 退出前 flush（需 TD_SMOKE_TOKEN）
+```
+
+## 已知限制
+
+- 没有做安装包与自动更新，目前是源码目录直接跑；输出体积约 150MB（含 Chromium）。
+- 网页端与桌面端**同时**编辑同一任务时，靠 `completedAt` 判定胜者，极端情况下可能有一端的
+  标题/分组修改被另一端的勾选覆盖。
+- `desktop/` 不在 `pages.yml` 的发布白名单里，不会被发布到 GitHub Pages。
+- 应用名是 `事务科`，所以 `%APPDATA%` 下是中文目录名（Electron 按 productName 取）。
