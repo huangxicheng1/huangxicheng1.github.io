@@ -313,7 +313,7 @@ window.GEN_WORKS = {
       "href": "works/yuunami-corner.html",
       "theme": "街景 · 黄昏",
       "medium": "三渲二 · 微缩",
-      "engine": "豆包 Doubao",
+      "engine": "MiniMax M4",
       "date": "2026-12-09",
       "pick": true,
       "prompt": "",
