@@ -66,9 +66,26 @@
   function mmdd(iso) { return iso.slice(5).replace('-', '/'); }
   function weekday(iso) { return '日一二三四五六'[new Date(iso + 'T12:00:00+08:00').getDay()]; }
 
+  // 按采集端的时区切日（usage-data.json 的 tz，默认 Asia/Shanghai）。
+  // 旧写法 Date.now() + 8h + getTimezoneOffset()*min 是错的：浏览器本身在 UTC+8 时
+  // getTimezoneOffset() 返回 -480，正好把 +8h 抵消掉，于是 00:00–08:00 会读到前一天
+  // （东八区以东同理）；西半球则是另一个窗口会提前跳日。
+  var DAY_TZ = (DATA && DATA.tz) || 'Asia/Shanghai';
+  var DAY_FMT = null;
   function todayISO() {
-    var now = new Date(Date.now() + (8 * 3600 + new Date().getTimezoneOffset() * 60) * 1000);
-    return now.toISOString().slice(0, 10);
+    try {
+      DAY_FMT = DAY_FMT || new Intl.DateTimeFormat('en-CA', {
+        timeZone: DAY_TZ, year: 'numeric', month: '2-digit', day: '2-digit'
+      });
+      if (DAY_FMT.formatToParts) {
+        var parts = {};
+        DAY_FMT.formatToParts(new Date()).forEach(function (p) { parts[p.type] = p.value; });
+        if (parts.year && parts.month && parts.day) {
+          return parts.year + '-' + parts.month + '-' + parts.day;
+        }
+      }
+    } catch (e) { /* 老浏览器不认识 IANA 时区，退回下面 */ }
+    return new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
   }
 
   function allDays() { return DATA.days.slice().sort(); }
