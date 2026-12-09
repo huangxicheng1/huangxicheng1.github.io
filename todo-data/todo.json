@@ -2,7 +2,7 @@
   "meta": {
     "version": 1,
     "createdAt": "2026-10-25T06:37:17.457Z",
-    "updatedAt": "2026-10-28T12:09:33.105Z"
+    "updatedAt": "2026-12-09T06:37:23.866Z"
   },
   "groups": [
     {
@@ -49,6 +49,15 @@
       "done": true,
       "createdAt": "2026-10-26",
       "completedAt": "2026-10-28T12:09:33.105Z"
+    },
+    {
+      "id": "t-mxfra4om-anzbs",
+      "title": "smoke-1796798240898",
+      "groupId": "g-work",
+      "date": "2026-12-09",
+      "done": false,
+      "createdAt": "2026-12-09",
+      "completedAt": null
     }
   ]
 }
