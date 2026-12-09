@@ -52,6 +52,14 @@ let deletedIds = new Set();
 let prevIds = new Set();
 let status = { kind: 'local', message: '本地模式 · 数据只存本机', hasToken: false, hint: '', at: null };
 
+function logLine(msg) {
+  try {
+    const f = path.join(app.getPath('userData'), 'sync.log');
+    try { if (fs.statSync(f).size > 200 * 1024) fs.unlinkSync(f); } catch (e) { /* 首次写 */ }
+    fs.appendFileSync(f, new Date().toISOString() + ' ' + msg + '\n', 'utf8');
+  } catch (e) { /* 日志失败不影响主流程 */ }
+}
+
 function setStatus(kind, message) {
   status = { kind, message: message || '', hasToken: !!token, hint: settings.tokenHint(token), at: new Date().toISOString() };
   if (win && !win.isDestroyed()) win.webContents.send('td:status', status);
@@ -165,6 +173,7 @@ async function pull(atBoot) {
 async function push() {
   if (!token) return status;
   if (!lastDb) return status;
+  logLine('push start tasks=' + ((lastDb.tasks || []).length) + ' baseSha=' + String(baseSha || 'null').slice(0, 7));
   if (pushing) {
     pendingPush = true;
     return status;
@@ -202,6 +211,7 @@ async function push() {
     remember(out);
     return setStatus('ok', '已同步到 GitHub');
   } catch (err) {
+    logLine('push error ' + (err && err.message));
     return setStatus('error', '同步失败：' + (err && err.message ? err.message : '网络不可用'));
   } finally {
     pushing = false;
@@ -235,6 +245,7 @@ function registerIpc() {
 
   ipcMain.handle('td:changed', async (e, db) => {
     if (!db || !Array.isArray(db.tasks)) return status;
+    logLine('changed tasks=' + db.tasks.length + ' updatedAt=' + ((db.meta && db.meta.updatedAt) || '-'));
     const nextIds = new Set(db.tasks.map((t) => t.id));
     for (const id of prevIds) {
       if (!nextIds.has(id)) deletedIds.add(id);
@@ -340,6 +351,7 @@ if (!gotLock) {
   app.whenReady().then(() => {
     app.setAppUserModelId('huangxicheng1.todo.desktop');
     token = settings.getToken();
+    logLine('startup token=' + !!token);
     status = {
       kind: token ? 'ok' : 'local',
       message: token ? '正在连接 GitHub…' : '本地模式 · 数据只存本机',
