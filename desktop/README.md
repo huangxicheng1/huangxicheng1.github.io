@@ -4,6 +4,17 @@ Electron 壳，把站点上的 `todo/` 页面原样装进一个桌面窗口，�
 `todo-data/todo.json` 同步。**网页版代码一行没改**，桌面端只是用自己的同步实现
 顶替了 `todo/js/github-sync.js` 的加载。
 
+## 下载（预编译版）
+
+[`todo-desktop-v0.1.0-win32-x64.zip`](https://github.com/huangxicheng1/huangxicheng1.github.io/releases/tag/todo-desktop-v0.1.0)
+（约 151MB）
+
+解压后**保留整个文件夹**（exe 不能单独拿走），双击 `事务科.exe`。
+首次打开在侧栏「云同步 → 令牌设置」粘贴 PAT 即可。
+
+> 为什么走 Release 而不是提交进仓库：打包后的 `事务科.exe` 有 246MB，GitHub 单文件上限 100MB，
+> 直接提交会被拒并永久膨胀历史；Release 附件上限 2GB，适合放分发产物。
+
 ## 启动
 
 ```bat
