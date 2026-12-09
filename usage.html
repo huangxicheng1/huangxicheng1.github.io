@@ -5,15 +5,15 @@
   <style>html.boot-pending body > :not(#boot-root){visibility:hidden}html.boot-pending body{overflow:hidden}</style>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e9e6e0">
-  <meta name="description" content="本机各个 agent harness 的每日 token 用量：Hermes、Codex、opencode 累加统计。">
+  <meta name="description" content="本机各个 agent harness 的每日 token 用量：Hermes、Codex、opencode、WorkBuddy、ZCode、DSH 累加统计。">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=3">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <title>用量科 · Isaac’s life</title>
   <link rel="stylesheet" href="./archive.css?v=7">
   <link rel="stylesheet" href="./usage.css?v=2">
-  <script defer src="./usage-data.js?v=4"></script>
-  <script defer src="./usage.js?v=2"></script>
+  <script defer src="./usage-data.js?v=5"></script>
+  <script defer src="./usage.js?v=3"></script>
   <script defer src="./app.js?v=6"></script>
 </head>
 <body data-page="usage">
@@ -155,7 +155,7 @@
 
     <p class="tm-note">
       口径：<b>总量 = 新输入 + 缓存读取 + 输出</b>（即真正被模型处理的 token）。「仅新增」视图只算新输入 + 输出，不含缓存命中。
-      日粒度来自各 harness 的本地账本：Codex 是逐次调用的 <code>token_usage_record</code>，WorkBuddy 是每条消息的 <code>providerData.usage</code>，DSH 读它自己算好的 <code>usage.json</code>（可能滞后一天），Hermes 与 opencode 只有会话级统计，跨天会话按消息时间戳分摊到各天。
+      日粒度来自各 harness 的本地账本：Codex 是逐次调用的 <code>token_usage_record</code>，WorkBuddy 是每条消息的 <code>providerData.usage</code>，ZCode 是 <code>model_usage</code> 表的逐次调用，DSH 读它自己算好的 <code>usage.json</code>（可能滞后一天，且该账本 2026-12-08 后已随 dsh 从本机移除，图上保留的是最后一份快照、不再增长），Hermes 与 opencode 只有会话级统计，跨天会话按消息时间戳分摊到各天。
       采集脚本在同一台机器上运行，只上传汇总数字。
     </p>
 

@@ -12,10 +12,10 @@
     return;
   }
 
-  var HARNESS_LABEL = { hermes: 'Hermes', codex: 'Codex', opencode: 'opencode', workbuddy: 'WorkBuddy', dsh: 'DSH', 'claude-code': 'Claude Code', minimax: 'MiniMax' };
-  var HARNESS_COLOR = { hermes: '#ff7500', codex: '#1f5fa8', opencode: '#6b4fa0', workbuddy: '#2e9e63', dsh: '#b3502e', 'claude-code': '#8b5e3c', minimax: '#0f8a8a' };
+  var HARNESS_LABEL = { hermes: 'Hermes', codex: 'Codex', opencode: 'opencode', workbuddy: 'WorkBuddy', zcode: 'ZCode', dsh: 'DSH', 'claude-code': 'Claude Code', minimax: 'MiniMax' };
+  var HARNESS_COLOR = { hermes: '#ff7500', codex: '#1f5fa8', opencode: '#6b4fa0', workbuddy: '#2e9e63', zcode: '#c2185b', dsh: '#b3502e', 'claude-code': '#8b5e3c', minimax: '#0f8a8a' };
   var FALLBACK = ['#8b897f', '#b35400', '#1f5fa8', '#6b4fa0', '#2e9e63'];
-  var ORDER = ['dsh', 'codex', 'workbuddy', 'opencode', 'hermes'];
+  var ORDER = ['zcode', 'dsh', 'codex', 'workbuddy', 'opencode', 'hermes'];
   var harnesses = DATA.harnesses.slice().sort(function (a, b) {
     var ia = ORDER.indexOf(a), ib = ORDER.indexOf(b);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);

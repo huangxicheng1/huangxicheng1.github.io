@@ -5,6 +5,9 @@
   hermes    %LOCALAPPDATA%/hermes/state.db  -> sessions + messages
   codex     ~/.codex/sessions/**/rollout-*.jsonl -> token_usage_record
   opencode  ~/.local/share/opencode/opencode.db -> session_v2 + session_message
+  zcode     ~/.zcode/cli/db/db.sqlite -> model_usage（逐次模型调用）
+  workbuddy ~/.workbuddy/projects/**/*.jsonl -> providerData.usage
+  dsh       ~/.dsh/dsh-claude-style/usage.json -> 缺文件时退回 tools/dsh-snapshot.json
 
 口径：
   total = 新输入 + 缓存读取 + 输出   （即真正被模型处理的 token 总量）
@@ -359,15 +362,46 @@ def collect_workbuddy(bucket: Bucket) -> dict:
 
 
 # ---------------------------------------------------------------- dsh
+DSH_SNAPSHOT = Path(__file__).resolve().parent / "dsh-snapshot.json"
+
+
+def _dsh_from_snapshot(bucket: Bucket, info: dict) -> dict:
+    """dsh 已不在本机时，用仓库里冻结的最后一份账本兜住历史，避免整块历史凭空消失。"""
+    if not DSH_SNAPSHOT.exists():
+        info["detail"] = "未找到 usage.json，也没有历史快照"
+        return info
+    try:
+        snap = json.loads(DSH_SNAPSHOT.read_text(encoding="utf-8"))
+    except Exception as exc:
+        info["detail"] = f"历史快照解析失败：{exc}"
+        return info
+    rows = snap.get("rows") or []
+    days_seen: set[str] = set()
+    for r in rows:
+        day = r.get("date")
+        if not day:
+            continue
+        bucket.add(day, "dsh", r.get("model") or "unknown",
+                   fresh=r.get("fresh", 0), cached=r.get("cached", 0), out=r.get("out", 0),
+                   reasoning=r.get("reasoning", 0), calls=r.get("calls", 0))
+        days_seen.add(day)
+    info["sessions"] = int(snap.get("sessions") or 0)
+    info["label"] = "DSH（快照）"
+    info["frozen"] = True
+    info["detail"] = (f"{info['sessions']} 个会话 / {len(days_seen)} 天"
+                      f"（本地账本已不存在，沿用 {snap.get('frozen_at', '')[:10]} 的快照）")
+    return info
+
+
 def collect_dsh(bucket: Bucket) -> dict:
     """DSH：~/.dsh/dsh-claude-style/usage.json 是 dsh 自己算好的
     {session: {days: {YYYY-MM-DD: {m: {model: [input, output, cacheRead, cacheWrite, calls]}}}}}。
-    会话是 zstd 的 jsonl，自己解压没有收益；这份缓存由 dsh 维护，缺当天的数据。"""
+    会话是 zstd 的 jsonl，自己解压没有收益；这份缓存由 dsh 维护，缺当天的数据。
+    该文件不存在时退回 tools/dsh-snapshot.json（冻结的最后一份账本）。"""
     info = {"id": "dsh", "label": "DSH", "sessions": 0, "detail": ""}
     p = HOME / ".dsh" / "dsh-claude-style" / "usage.json"
     if not p.exists():
-        info["detail"] = "未找到 usage.json"
-        return info
+        return _dsh_from_snapshot(bucket, info)
     try:
         data = json.loads(p.read_text(encoding="utf-8"))
     except Exception as exc:
@@ -394,6 +428,51 @@ def collect_dsh(bucket: Bucket) -> dict:
     return info
 
 
+# ---------------------------------------------------------------- zcode
+def collect_zcode(bucket: Bucket) -> dict:
+    """ZCode：~/.zcode/cli/db/db.sqlite 的 model_usage，逐次模型调用一条，
+    自带 started_at（毫秒）。input_tokens 含缓存读取（provider_total = input + output），
+    故 fresh = input - cache_read。"""
+    info = {"id": "zcode", "label": "ZCode", "sessions": 0, "detail": ""}
+    base = Path(os.environ.get("ZCODE_HOME") or (HOME / ".zcode"))
+    db = base / "cli" / "db" / "db.sqlite"
+    if not db.exists():
+        info["detail"] = "未找到 zcode db.sqlite"
+        return info
+    try:
+        con = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True, timeout=15)
+        con.row_factory = sqlite3.Row
+        rows = con.execute(
+            "SELECT session_id, model_id, input_tokens, output_tokens, reasoning_tokens, "
+            "cache_read_input_tokens, started_at FROM model_usage "
+            "WHERE (input_tokens + output_tokens + cache_read_input_tokens) > 0"
+        ).fetchall()
+    except sqlite3.Error as exc:
+        info["detail"] = f"db 不可读：{exc}"
+        return info
+    sessions: set[str] = set()
+    calls = 0
+    for r in rows:
+        day = day_of(r["started_at"])
+        if not day:
+            continue
+        inp = int(r["input_tokens"] or 0)
+        cached = int(r["cache_read_input_tokens"] or 0)
+        if not (inp or cached or r["output_tokens"]):
+            continue
+        bucket.add(day, "zcode", r["model_id"] or "unknown",
+                   fresh=max(inp - cached, 0), cached=cached,
+                   out=int(r["output_tokens"] or 0),
+                   reasoning=int(r["reasoning_tokens"] or 0), calls=1)
+        calls += 1
+        if r["session_id"]:
+            sessions.add(r["session_id"])
+    con.close()
+    info["sessions"] = len(sessions)
+    info["detail"] = f"{len(sessions)} 个会话 / {calls} 次调用"
+    return info
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(OUT_DEFAULT))
@@ -402,7 +481,8 @@ def main() -> int:
 
     bucket = Bucket()
     sources = []
-    for fn in (collect_hermes, collect_codex, collect_opencode, collect_workbuddy, collect_dsh):
+    for fn in (collect_hermes, collect_codex, collect_opencode, collect_workbuddy,
+               collect_zcode, collect_dsh):
         try:
             sources.append(fn(bucket))
         except Exception as exc:  # 单个来源失败不影响整体

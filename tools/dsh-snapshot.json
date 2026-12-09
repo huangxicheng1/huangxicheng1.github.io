@@ -1,0 +1,328 @@
+{
+ "frozen_at": "2026-12-08T21:12:48+08:00",
+ "reason": "~/.dsh/dsh-claude-style/usage.json 于 2026-12-09 前被移除（dsh 已不在本机），最后一次可读的账本就是这份。",
+ "sessions": 139,
+ "last_day": "2026-12-08",
+ "rows": [
+  {
+   "date": "2026-11-23",
+   "model": "deepseek-v4.1-flash",
+   "fresh": 737179,
+   "cached": 37117824,
+   "out": 245323,
+   "reasoning": 0,
+   "calls": 299,
+   "sessions": 0
+  },
+  {
+   "date": "2026-11-23",
+   "model": "hy4flash-free",
+   "fresh": 143077,
+   "cached": 1126784,
+   "out": 8747,
+   "reasoning": 0,
+   "calls": 28,
+   "sessions": 0
+  },
+  {
+   "date": "2026-11-23",
+   "model": "mimo-v2.6-flash",
+   "fresh": 88176,
+   "cached": 812096,
+   "out": 7415,
+   "reasoning": 0,
+   "calls": 21,
+   "sessions": 0
+  },
+  {
+   "date": "2026-11-24",
+   "model": "deepseek-v4.1-flash",
+   "fresh": 2538298,
+   "cached": 41919616,
+   "out": 661203,
+   "reasoning": 0,
+   "calls": 781,
+   "sessions": 0
+  },
+  {
+   "date": "2026-11-24",
+   "model": "glm-5.3",
+   "fresh": 39365,
+   "cached": 310272,
+   "out": 3563,
+   "reasoning": 0,
+   "calls": 12,
+   "sessions": 0
+  },
+  {
+   "date": "2026-11-25",
+   "model": "deepseek-v4.1-flash",
+   "fresh": 2230863,
+   "cached": 62028288,
+   "out": 713959,
+   "reasoning": 0,
+   "calls": 979,
+   "sessions": 0
+  },
+  {
+   "date": "2026-11-26",
+   "model": "deepseek-v4.1-flash",
+   "fresh": 4106319,
+   "cached": 122909568,
+   "out": 1278740,
+   "reasoning": 0,
+   "calls": 1364,
+   "sessions": 0
+  },
+  {
+   "date": "2026-11-27",
+   "model": "deepseek-v4.1-flash",
+   "fresh": 15410603,
+   "cached": 142517248,
+   "out": 1212712,
+   "reasoning": 0,
+   "calls": 1604,
+   "sessions": 0
+  },
+  {
+   "date": "2026-11-27",
+   "model": "hy4flash-free",
+   "fresh": 179646,
+   "cached": 481856,
+   "out": 20645,
+   "reasoning": 0,
+   "calls": 15,
+   "sessions": 0
+  },
+  {
+   "date": "2026-11-28",
+   "model": "deepseek-v4.1-flash",
+   "fresh": 19695685,
+   "cached": 145561856,
+   "out": 1314008,
+   "reasoning": 0,
+   "calls": 1630,
+   "sessions": 0
+  },
+  {
+   "date": "2026-11-29",
+   "model": "deepseek-v4.1-flash",
+   "fresh": 12343845,
+   "cached": 19294592,
+   "out": 620705,
+   "reasoning": 0,
+   "calls": 442,
+   "sessions": 0
+  },
+  {
+   "date": "2026-11-29",
+   "model": "kimi-k3",
+   "fresh": 1480211,
+   "cached": 0,
+   "out": 16303,
+   "reasoning": 0,
+   "calls": 23,
+   "sessions": 0
+  },
+  {
+   "date": "2026-11-30",
+   "model": "deepseek-v4.1-flash",
+   "fresh": 369111,
+   "cached": 4298496,
+   "out": 35063,
+   "reasoning": 0,
+   "calls": 75,
+   "sessions": 0
+  },
+  {
+   "date": "2026-12-01",
+   "model": "claude-haiku-5-5",
+   "fresh": 13369,
+   "cached": 2229233,
+   "out": 107242,
+   "reasoning": 0,
+   "calls": 29,
+   "sessions": 0
+  },
+  {
+   "date": "2026-12-01",
+   "model": "deepseek-v4.1-flash",
+   "fresh": 10510402,
+   "cached": 187521792,
+   "out": 2228270,
+   "reasoning": 0,
+   "calls": 2300,
+   "sessions": 0
+  },
+  {
+   "date": "2026-12-01",
+   "model": "gpt-6-luna",
+   "fresh": 3,
+   "cached": 0,
+   "out": 56,
+   "reasoning": 0,
+   "calls": 1,
+   "sessions": 0
+  },
+  {
+   "date": "2026-12-02",
+   "model": "deepseek-v4.1-flash",
+   "fresh": 9849643,
+   "cached": 298389760,
+   "out": 2196396,
+   "reasoning": 0,
+   "calls": 2749,
+   "sessions": 0
+  },
+  {
+   "date": "2026-12-02",
+   "model": "glm-5.3-flash",
+   "fresh": 254955,
+   "cached": 1590400,
+   "out": 92232,
+   "reasoning": 0,
+   "calls": 32,
+   "sessions": 0
+  },
+  {
+   "date": "2026-12-02",
+   "model": "kimi-k3",
+   "fresh": 323472,
+   "cached": 0,
+   "out": 3003,
+   "reasoning": 0,
+   "calls": 9,
+   "sessions": 0
+  },
+  {
+   "date": "2026-12-02",
+   "model": "person-deepseek-v4-1-flash-261017",
+   "fresh": 101893,
+   "cached": 0,
+   "out": 850,
+   "reasoning": 0,
+   "calls": 2,
+   "sessions": 0
+  },
+  {
+   "date": "2026-12-02",
+   "model": "person-glm-5-4",
+   "fresh": 38408,
+   "cached": 0,
+   "out": 13,
+   "reasoning": 0,
+   "calls": 1,
+   "sessions": 0
+  },
+  {
+   "date": "2026-12-02",
+   "model": "qwen3.8-max",
+   "fresh": 138,
+   "cached": 1393124,
+   "out": 20885,
+   "reasoning": 0,
+   "calls": 23,
+   "sessions": 0
+  },
+  {
+   "date": "2026-12-03",
+   "model": "deepseek-v4.1-flash",
+   "fresh": 15142979,
+   "cached": 79906432,
+   "out": 645287,
+   "reasoning": 0,
+   "calls": 803,
+   "sessions": 0
+  },
+  {
+   "date": "2026-12-04",
+   "model": "deepseek-v4.1-flash",
+   "fresh": 5990776,
+   "cached": 174220288,
+   "out": 1464032,
+   "reasoning": 0,
+   "calls": 1918,
+   "sessions": 0
+  },
+  {
+   "date": "2026-12-04",
+   "model": "glm-5.4",
+   "fresh": 292447,
+   "cached": 3857408,
+   "out": 30231,
+   "reasoning": 0,
+   "calls": 65,
+   "sessions": 0
+  },
+  {
+   "date": "2026-12-04",
+   "model": "hy4flash-free",
+   "fresh": 35238,
+   "cached": 123648,
+   "out": 5668,
+   "reasoning": 0,
+   "calls": 5,
+   "sessions": 0
+  },
+  {
+   "date": "2026-12-04",
+   "model": "minimax-m4",
+   "fresh": 5738568,
+   "cached": 0,
+   "out": 213983,
+   "reasoning": 0,
+   "calls": 96,
+   "sessions": 0
+  },
+  {
+   "date": "2026-12-05",
+   "model": "deepseek-v4.1-flash",
+   "fresh": 1221447,
+   "cached": 22501632,
+   "out": 187472,
+   "reasoning": 0,
+   "calls": 257,
+   "sessions": 0
+  },
+  {
+   "date": "2026-12-05",
+   "model": "glm-5.4",
+   "fresh": 40410,
+   "cached": 247936,
+   "out": 3349,
+   "reasoning": 0,
+   "calls": 8,
+   "sessions": 0
+  },
+  {
+   "date": "2026-12-06",
+   "model": "deepseek-v4.1-flash",
+   "fresh": 4723484,
+   "cached": 76003584,
+   "out": 802682,
+   "reasoning": 0,
+   "calls": 981,
+   "sessions": 0
+  },
+  {
+   "date": "2026-12-07",
+   "model": "deepseek-v4.1-flash",
+   "fresh": 179665,
+   "cached": 808320,
+   "out": 21019,
+   "reasoning": 0,
+   "calls": 19,
+   "sessions": 0
+  },
+  {
+   "date": "2026-12-08",
+   "model": "deepseek-v4.1-flash",
+   "fresh": 717278,
+   "cached": 14719488,
+   "out": 155548,
+   "reasoning": 0,
+   "calls": 212,
+   "sessions": 0
+  }
+ ]
+}
