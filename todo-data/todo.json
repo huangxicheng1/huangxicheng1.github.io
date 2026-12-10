@@ -2,7 +2,7 @@
   "meta": {
     "version": 1,
     "createdAt": "2026-10-25T06:37:17.457Z",
-    "updatedAt": "2026-12-10T07:13:07.945Z"
+    "updatedAt": "2026-12-10T15:33:00.000Z"
   },
   "groups": [
     {
@@ -70,9 +70,9 @@
     },
     {
       "id": "t-20261209-midterm1",
-      "title": "写中期汇报 PPT 和报告",
+      "title": "写中期汇报 PPT 和报告（晚上回来先把 PPT 做到差不多）",
       "groupId": "g-learn",
-      "date": null,
+      "date": "2026-12-11",
       "done": false,
       "createdAt": "2026-12-09",
       "completedAt": null
@@ -91,6 +91,33 @@
       "title": "4.组会",
       "groupId": null,
       "date": "2026-12-10",
+      "done": false,
+      "createdAt": "2026-12-10",
+      "completedAt": null
+    },
+    {
+      "id": "t-20261211-climb",
+      "title": "下午 攀岩",
+      "groupId": "g-life",
+      "date": "2026-12-11",
+      "done": false,
+      "createdAt": "2026-12-10",
+      "completedAt": null
+    },
+    {
+      "id": "t-20261211-paperline",
+      "title": "写论文：每天固定一段推进（写作 + 实验/图表）",
+      "groupId": "g-learn",
+      "date": null,
+      "done": false,
+      "createdAt": "2026-12-10",
+      "completedAt": null
+    },
+    {
+      "id": "t-20261211-jobline",
+      "title": "找工作：每天投简历 / 准备面试",
+      "groupId": "g-work",
+      "date": null,
       "done": false,
       "createdAt": "2026-12-10",
       "completedAt": null
