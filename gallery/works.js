@@ -332,7 +332,7 @@ window.GEN_WORKS = {
       "href": "works/xuanchaozong.html",
       "theme": "宗门 · 云海",
       "medium": "实时3D · REALTIME",
-      "engine": "DeepSeek V4.1 Flash",
+      "engine": "GPT 6.2 Astra Ultra",
       "date": "2026-12-10",
       "pick": true,
       "prompt": "",
