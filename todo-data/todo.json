@@ -2,7 +2,7 @@
   "meta": {
     "version": 1,
     "createdAt": "2026-10-25T06:37:17.457Z",
-    "updatedAt": "2026-12-09T15:55:44Z"
+    "updatedAt": "2026-12-10T07:12:59.736Z"
   },
   "groups": [
     {
@@ -84,6 +84,15 @@
       "date": null,
       "done": false,
       "createdAt": "2026-12-09",
+      "completedAt": null
+    },
+    {
+      "id": "t-mxh7zpat-ueowx",
+      "title": "4.组会",
+      "groupId": null,
+      "date": "2026-12-10",
+      "done": false,
+      "createdAt": "2026-12-10",
       "completedAt": null
     }
   ]
