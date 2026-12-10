@@ -1,7 +1,7 @@
 /* 模型档案数据源 —— 用 <script> 加载而不是 fetch，这样本地双击 index.html 也能看到内容。 */
 window.GEN_WORKS = {
   "site": "模型档案 · MODEL ARCHIVE",
-  "updated": "2026-11-19",
+  "updated": "2026-12-10",
   "_howto": "一条作品 = 一次生成。scene 是「同题」分组键：同一个题材用不同模型各生成一版时，把它们填成同一个 scene，页面就会在「同题对比」里并排摆出来。pick:true 表示这一版是我最终采用的那版，同题有两版以上时会盖 ADOPTED 章。engine 填模型名（留空显示「未标注」，也不进引擎筛选）。href 留空则不显示「进入场景」。改完把 index.html 里的 ?v= 版本号 +1 破缓存。",
   "works": [
     {
@@ -319,6 +319,25 @@ window.GEN_WORKS = {
       "prompt": "",
       "desc": "一条可以绕着看的黄昏街角：夕凪線的电车正从高架上开过，桥下是双向车道、斑马线和竖着「夕凪橋」的路口。街这边是月灯書房的三层小楼，二层挑出「古本」竖招；再往前是珈琲店、拉面摊、薬局和便利店，一层层的窗里有的亮着灯，书架、床、沙发都摆进去了。另一侧是停车场和一辆白色小货车，路口开着樱。晴暮与雨天两套光照可切，雨天路面会积水反光、起涟漪。",
       "tags": ["三渲二", "日式街景", "黄昏", "微缩模型", "可旋转", "晴雨切换"],
+      "interactive": true
+    },
+    {
+      "id": "xuanchaozong",
+      "index": "017",
+      "scene": "xuanchaozong",
+      "sceneName": "悬潮宗 · 云海游观",
+      "title": "悬潮宗",
+      "subtitle": "XUANCHAO SECT · A TEMPLE ABOVE THE CLOUD SEA",
+      "cover": "covers/xuanchaozong.png",
+      "href": "works/xuanchaozong.html",
+      "theme": "宗门 · 云海",
+      "medium": "实时3D · REALTIME",
+      "engine": "DeepSeek V4.1 Flash",
+      "date": "2026-12-10",
+      "pick": true,
+      "prompt": "",
+      "desc": "一座悬在云海上的宗门：七峰托起一轮日，两瀑垂入万顷云。山门在长桥尽头，云门、双瀑台、承日殿、藏经楼、杏林坞、听风亭沿山势次第铺开；二十四枚玉刻绕日而行，悬天轮每过一刻，云海便涨落一回。可自由环绕、推拉、平移，也能一键飞向九处景点或开自动游览；白昼金乌蓄海，入夜玉轮行潮，弟子放灯以灯升过天轮的时辰推算次日潮汐。",
+      "tags": ["实时3D", "仙侠宗门", "云海", "昼夜切换", "九景导览", "自动游览"],
       "interactive": true
     }
   ]
