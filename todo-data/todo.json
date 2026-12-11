@@ -2,7 +2,7 @@
   "meta": {
     "version": 1,
     "createdAt": "2026-10-25T06:37:17.457Z",
-    "updatedAt": "2026-12-10T15:34:12.000Z"
+    "updatedAt": "2026-12-11T01:57:09.866Z"
   },
   "groups": [
     {
@@ -94,15 +94,6 @@
       "done": true,
       "createdAt": "2026-12-10",
       "completedAt": "2026-12-10T14:30:56.264Z"
-    },
-    {
-      "id": "t-20261211-climb",
-      "title": "下午 攀岩",
-      "groupId": "g-life",
-      "date": "2026-12-11",
-      "done": false,
-      "createdAt": "2026-12-10",
-      "completedAt": null
     },
     {
       "id": "t-20261211-paperline",
